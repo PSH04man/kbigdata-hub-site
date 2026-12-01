@@ -46,7 +46,7 @@
       </div>
       <p class="note">무료 · 크롬, 웨일, 엣지 · GitHub 계정 필요</p>
     </div>
-    <div class="legend" aria-hidden="true"><span>막대 하나 = 문제 하나</span><span>높이·짙기 = 난이도 (입문 · 기초 응용 · 종합 활용)</span></div>
+    <div class="legend" aria-hidden="true"><span>점 1개 = 문제 1개 · 크기 = 난이도 · 선 = 같은 주제</span></div>
   </section>
 
   <section class="block gray" id="how">
@@ -112,12 +112,13 @@
         <div class="stat"><b data-count="5">0</b><span>언어 · 명령어</span></div>
         <div class="stat"><b data-count="3">0</b><span>난이도 단계</span></div>
       </div>
-      <div class="langs">
-        <div class="lang" style="--c:#3468e8;--fill:100%">Java<small>100문제 · .java</small></div>
-        <div class="lang" style="--c:#5b52d6;--fill:100%">C<small>100문제 · .c</small></div>
-        <div class="lang" style="--c:#159b8b;--fill:100%">Python<small>100문제 · .py</small></div>
-        <div class="lang" style="--c:#119fc3;--fill:100%">SQL<small>100문제 · .sql</small></div>
-        <div class="lang" style="--c:#8059c7;--fill:50%">Ubuntu<small>50문제 · .sh</small></div>
+      <div class="bars" role="img" aria-label="언어별 문제 수: Java 100, C 100, Python 100, SQL 100, Ubuntu 50. 난이도는 입문, 기초 응용, 종합 활용 순">
+        <div class="brow"><b>Java</b><div class="btrack"><i class="l0" style="--w:51%">51</i><i class="l1" style="--w:34%">34</i><i class="l2" style="--w:15%">15</i></div><span>100문제 · .java</span></div>
+        <div class="brow"><b>C</b><div class="btrack"><i class="l0" style="--w:48%">48</i><i class="l1" style="--w:37%">37</i><i class="l2" style="--w:15%">15</i></div><span>100문제 · .c</span></div>
+        <div class="brow"><b>Python</b><div class="btrack"><i class="l0" style="--w:51%">51</i><i class="l1" style="--w:34%">34</i><i class="l2" style="--w:15%">15</i></div><span>100문제 · .py</span></div>
+        <div class="brow"><b>SQL</b><div class="btrack"><i class="l0" style="--w:39%">39</i><i class="l1" style="--w:39%">39</i><i class="l2" style="--w:22%">22</i></div><span>100문제 · .sql</span></div>
+        <div class="brow"><b>Ubuntu</b><div class="btrack"><i class="l0" style="--w:15%">15</i><i class="l1" style="--w:25%">25</i><i class="l2" style="--w:10%">10</i></div><span>50문제 · .sh</span></div>
+        <p class="bkey"><span><i class="l0"></i>입문</span><span><i class="l1"></i>기초 응용</span><span><i class="l2"></i>종합 활용</span></p>
       </div>
     </div>
   </section>
@@ -176,7 +177,7 @@
   addEventListener("scroll", () => bar.classList.toggle("scrolled", scrollY > 8), { passive: true });
   // 화면에 들어오면 떠오르기
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
-  document.querySelectorAll(".reveal, .langs").forEach(el => io.observe(el));
+  document.querySelectorAll(".reveal, .bars").forEach(el => io.observe(el));
   // 숫자는 화면에 들어오면 0부터 올라감
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const count = new IntersectionObserver(es => es.forEach(e => {
