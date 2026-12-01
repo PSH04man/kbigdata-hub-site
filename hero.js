@@ -92,7 +92,7 @@ const axis = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.
 world.add(axis);
 
 const clock = new THREE.Clock();
-let mode = 0, lastSwitch = 0, touched = false, lean = 0;
+let mode = 0, lastSwitch = 0, lean = 0;
 const MW = [1, 0, 0]; // 이름표·호·기준선이 따라가는 보기별 비중
 function setMode(k) {
   mode = k;
@@ -103,12 +103,12 @@ function setMode(k) {
     LANGS.map((n, l) => `<span><i style="background:${HEX[l]};border-radius:50%"></i>${n}</span>`).join("");
   lastSwitch = t;
 }
-tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { touched = true; setMode(+b.dataset.k); } });
+tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setMode(+b.dataset.k); });
 
 // 마우스: 끌면 돌고 놓으면 관성 뒤 원래 속도로, 올리면 가장 가까운 앞쪽 점
 const BASE = 0.11;
 let spin = 1.7, vel = BASE, drag = null, mx = 0, my = 0, inside = false, hoverId = -1;
-host.addEventListener("pointerdown", e => { if (!e.target.closest("a, button")) { drag = { x: e.clientX, t: performance.now() }; touched = true; host.classList.add("grabbing"); } });
+host.addEventListener("pointerdown", e => { if (!e.target.closest("a, button")) { drag = { x: e.clientX, t: performance.now() }; host.classList.add("grabbing"); } });
 addEventListener("pointerup", () => { drag = null; host.classList.remove("grabbing"); });
 host.addEventListener("pointermove", e => {
   const r = viz.getBoundingClientRect(), now = performance.now();
@@ -229,7 +229,8 @@ new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(host)
 function frame() {
   if (visible && !document.hidden) {
     const t = clock.getElapsedTime(), dt = Math.min(0.05, t - last); last = t;
-    if (!touched && t - lastSwitch > 8) setMode((mode + 1) % 3); // 손대기 전까지는 스스로 넘어감
+    if (drag || hoverId >= 0) lastSwitch = t; // 끌거나 점을 읽는 동안은 기다렸다가, 손을 떼면 8초 뒤부터 다시
+    else if (t - lastSwitch > 8) setMode((mode + 1) % 3); // 구 → 도넛 → 막대를 계속 스스로 넘김
     update(t, dt);
     renderer.render(scene, camera);
   }
