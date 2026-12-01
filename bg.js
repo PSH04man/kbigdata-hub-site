@@ -1,4 +1,4 @@
-// 페이지 전체 배경: 옅은 점 격자가 천천히 물결치고, 마우스를 따라 점이 밀려나며 빛남 (흰 바탕도 살아 있게)
+// 페이지 전체 배경: 옅은 점 격자. 마우스 근처의 점만 살짝 밀려나고 진해짐 (차분하게)
 // 페이지의 다른 스크립트와 이름이 겹치지 않게 블록 안에
 {
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -31,15 +31,15 @@ function draw(now) {
     let dx = 0, dy = 0, glow = 0;
     const idle = Math.sin(t * 0.9 + x * 0.012 + (y + scrollY) * 0.018) * 0.5 + 0.5; // 가만히 있어도 천천히 물결
     const ddx = x - mx, ddy = y - my, d2 = ddx * ddx + ddy * ddy;
-    if (d2 < 200 * 200) { const d = Math.sqrt(d2) || 1, f = Math.exp(-d2 / 9000); dx += ddx / d * f * 16; dy += ddy / d * f * 16; glow += f; }
+    if (d2 < 200 * 200) { const d = Math.sqrt(d2) || 1, f = Math.exp(-d2 / 9000); dx += ddx / d * f * 6; dy += ddy / d * f * 6; glow += f; }
     for (const p of trail) { // 마우스가 지나간 자리에서 퍼지는 고리
       const age = (now - p.t) / 1000, ex = x - p.x, ey = y - p.y, d = Math.hypot(ex, ey);
-      const band = Math.exp(-((d - age * 260) ** 2) / 700) * (1 - age / 1.4);
-      if (band > 0.02) { dx += ex / (d || 1) * band * 7; dy += ey / (d || 1) * band * 7; glow += band * 0.7; }
+      const band = Math.exp(-((d - age * 220) ** 2) / 600) * (1 - age / 1.4);
+      if (band > 0.02) { dx += ex / (d || 1) * band * 2.5; dy += ey / (d || 1) * band * 2.5; glow += band * 0.35; }
     }
     glow = Math.min(glow, 1);
-    const r = 1.1 + idle * 0.5 + glow * 2.2;
-    g.fillStyle = glow > 0.05 ? `rgba(57,198,232,${0.25 + glow * 0.6})` : `rgba(140,155,180,${0.18 + idle * 0.14})`;
+    const r = 1 + idle * 0.25 + glow * 0.7;
+    g.fillStyle = `rgba(23,59,128,${0.1 + idle * 0.04 + glow * 0.28})`; // 브랜드 남색, 아주 옅게
     g.beginPath(); g.arc(x + dx, y + dy, r, 0, 6.283); g.fill();
   }
   if (!reduce && !document.hidden) requestAnimationFrame(draw);
