@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K-BigData Hub · 포털에서 맞힌 코드를 내 GitHub에</title>
+<meta name="description" content="학과 포털 기초 코딩 450제에서 문제를 맞히면, 내 풀이가 GitHub 저장소에 자동으로 쌓여요.">
+<meta property="og:title" content="K-BigData Hub">
+<meta property="og:description" content="포털에서 맞힌 코드, 내 GitHub에 쌓여요.">
+<meta property="og:image" content="assets/demo-poster.jpg">
+<link rel="icon" href="assets/icon128.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+
+<!-- 확장을 설치하면 ?installed=1 로 열림 -->
+<div class="welcome" id="welcome" role="status">
+  <div class="wrap">
+    <div><b>설치가 끝났어요.</b> <span>이제 GitHub 토큰과 저장소만 넣으면 돼요.</span></div>
+    <a class="btn small" href="#setup">설정하러 가기</a>
+  </div>
+</div>
+
+<header class="bar" id="bar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon128.png" alt="">K-BigData Hub</a>
+    <nav>
+      <a class="hide-sm" href="#how">동작 방식</a>
+      <a class="hide-sm" href="#setup">설치·설정</a>
+      <a class="hide-sm" href="#faq">자주 묻는 질문</a>
+      <a class="btn small primary" href="https://chromewebstore.google.com/detail/ifmnjdcbbojifiogejdhfonbidmpolfp" target="_blank" rel="noopener">크롬에 추가</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <p class="kicker"><i></i>학과 포털 기초 코딩 450제</p>
+      <h1>포털에서 맞힌 코드,<br><em>내 GitHub</em>에 쌓여요</h1>
+      <p class="sub">문제를 풀고 정답이 나오면 올리기 한 번. 코드 파일과 문제 설명이 문제마다 폴더로 정리돼요.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://chromewebstore.google.com/detail/ifmnjdcbbojifiogejdhfonbidmpolfp" target="_blank" rel="noopener">크롬 웹 스토어에서 설치</a>
+        <a class="btn ghost" href="#setup">설치 방법 보기</a>
+      </div>
+      <p class="note">무료 · 크롬, 웨일, 엣지 · GitHub 계정 필요</p>
+    </div>
+  </section>
+
+  <section class="block gray" id="how">
+    <div class="wrap">
+      <p class="eyebrow">동작 방식</p>
+      <h2>복사해서 파일 만들 필요 없어요</h2>
+      <p class="lead">포털에서 하던 대로 풀기만 하면 돼요. 나머지는 확장이 알아서 해요.</p>
+
+      <div class="story">
+        <div class="step reveal">
+          <div><span class="num">01</span><h3>정답이 나오면<br>올릴지 물어봐요</h3><p>코드 실행 · 자동 채점에서 정답이 나오면 창이 떠요. 파일 이름을 확인하고 올리기만 누르면 돼요.</p></div>
+          <div class="visual"><img src="assets/shot-confirm.png" alt="GitHub에 올릴까요? 확인 창" width="420"></div>
+        </div>
+        <div class="step reveal">
+          <div><span class="num">02</span><h3>문제마다 폴더 하나,<br>코드와 README</h3><p>문제, 난이도, 입출력 예제가 README에 같이 적혀요. 나중에 다시 봐도 무슨 문제였는지 바로 알 수 있어요.</p></div>
+          <div class="visual"><img src="assets/shot-readme.png" alt="GitHub에 올라간 README" width="480"></div>
+        </div>
+        <div class="step reveal">
+          <div><span class="num">03</span><h3>다시 풀어도<br>헷갈리지 않게</h3><p>같은 코드면 다시 올리지 않아요. 코드를 고쳐서 다시 맞히면 새 파일로 남길지, 덮어쓸지 골라요.</p></div>
+          <div class="visual"><div class="stack"><img src="assets/shot-same.png" alt="이미 올라가 있어요 알림" width="340"><img src="assets/shot-again.png" alt="새 파일로 추가 또는 덮어쓰기" width="380"></div></div>
+        </div>
+        <div class="step reveal">
+          <div><span class="num">04</span><h3>SQL은 표로 보기 좋게</h3><p>SQL 문제의 테이블과 결과는 README에서 표로 보여요. 파일은 Query 번호로 올라가요.</p></div>
+          <div class="visual"><img src="assets/shot-sql-readme.png" alt="SQL README의 표" width="480"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <p class="eyebrow">영상으로 보기</p>
+      <h2>1분이면 충분해요</h2>
+      <div class="video reveal"><video controls preload="none" playsinline poster="assets/demo-poster.jpg" src="assets/demo.mp4" aria-label="K-BigData Hub 사용 영상"></video></div>
+      <p class="video-note">영상은 이전 버전 화면이에요. 지금은 '맞혔어요' 대신 자동 채점 결과로 올려요.</p>
+    </div>
+  </section>
+
+  <section class="block gray" id="setup">
+    <div class="wrap">
+      <p class="eyebrow">처음 한 번만</p>
+      <h2>설치하고 두 가지만 넣으면 끝</h2>
+      <p class="lead">GitHub 토큰과 올릴 저장소. 한 번 넣으면 다시 넣을 일이 없어요.</p>
+      <div class="setup">
+        <div class="card reveal"><h3>확장 설치</h3><p>크롬 웹 스토어에서 추가해요. 스토어를 못 쓰면 zip으로도 설치할 수 있어요.</p><a class="more" href="download/install-guide.pdf" target="_blank" rel="noopener">zip 설치 가이드 ›</a></div>
+        <div class="card reveal"><h3>토큰 만들기</h3><p>올릴 저장소 하나만 고르고, Contents 권한을 Read and write로 해요.</p><a class="more" href="https://github.com/settings/personal-access-tokens/new?name=K-BigData+Hub&amp;contents=write" target="_blank" rel="noopener">토큰 만들러 가기 ›</a></div>
+        <div class="card reveal"><h3>확장에 넣기</h3><p>도구 모음의 K-BigData Hub 아이콘을 눌러 토큰과 아이디/저장소를 넣고 저장해요.</p></div>
+        <div class="card reveal"><h3>문제 풀기</h3><p>포털 문제 페이지를 새로고침하고 풀어요. 정답이 나오면 올릴지 물어봐요.</p><a class="more" href="https://portal.k-bigdata.kr/coding.html" target="_blank" rel="noopener">포털 열기 ›</a></div>
+      </div>
+      <div class="step reveal" style="margin-top:72px">
+        <div><h3>설정 창은 이렇게 생겼어요</h3><p>저장하면 제목 아래에 내 저장소 링크가 생겨요. 스위치는 누르는 즉시 적용돼요.</p></div>
+        <div class="visual"><img src="assets/shot-settings.png" alt="토큰과 저장소를 넣은 설정 창" width="300"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <p class="eyebrow">지원하는 문제</p>
+      <h2>기초 코딩 450제 전부</h2>
+      <div class="langs">
+        <div class="lang">Java<small>100문제 · .java</small></div>
+        <div class="lang">C<small>100문제 · .c</small></div>
+        <div class="lang">Python<small>100문제 · .py</small></div>
+        <div class="lang">SQL<small>100문제 · .sql</small></div>
+        <div class="lang">Ubuntu<small>50문제 · .sh</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block gray">
+    <div class="wrap">
+      <p class="eyebrow">안심하고 쓰세요</p>
+      <h2>내 정보는 내 브라우저에만</h2>
+      <div class="trust">
+        <div class="card reveal"><h3>토큰은 내 브라우저에만</h3><p>GitHub 말고는 어디에도 보내지 않아요. 확장을 만든 사람도 볼 수 없어요.</p></div>
+        <div class="card reveal"><h3>내가 쓴 코드만</h3><p>정답 코드와 해설은 올리지 않아요. 문제 설명이 싫으면 설정에서 끌 수 있어요.</p></div>
+        <div class="card reveal"><h3>소스가 공개돼 있어요</h3><p>무엇을 하는지 누구나 코드로 확인할 수 있어요. MIT 라이선스예요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="faq">
+    <div class="wrap">
+      <p class="eyebrow">자주 묻는 질문</p>
+      <h2>막혔을 때</h2>
+      <div class="faqs">
+        <details class="faq"><summary>정답이 나와도 아무 창이 안 떠요</summary><p>설치 전에 열어 둔 포털 탭은 확장이 붙어 있지 않아요. 포털 페이지를 새로고침해 주세요.</p></details>
+        <details class="faq"><summary>"설정이 필요해요"가 떠요</summary><p>토큰이나 저장소가 비어 있어요. 알림의 '설정 열기'를 누르거나 확장 아이콘을 눌러 둘 다 넣어 주세요.</p></details>
+        <details class="faq"><summary>GitHub 401 · 403 · 404 오류가 나요</summary><p>401은 토큰이 틀렸거나 만료된 거예요. 403은 토큰의 Contents 권한이 Read and write가 아닌 경우, 404는 저장소 이름이 틀렸거나 토큰을 만들 때 그 저장소를 고르지 않은 경우예요.</p></details>
+        <details class="faq"><summary>예전에 푼 문제도 올릴 수 있나요?</summary><p>Java·C·Python·SQL은 다시 실행해서 정답이 나오면 올릴지 물어봐요. Ubuntu는 이미 맞힌 문제에 'GitHub에 올리기' 버튼이 생겨요.</p></details>
+        <details class="faq"><summary>실습실 같은 공용 PC에서 써도 되나요?</summary><p>쓸 수 있어요. 다 쓴 뒤에는 설정에서 토큰과 저장소 칸을 둘 다 비우고 저장하거나, 확장을 삭제해 주세요.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="block gray final">
+    <div class="wrap">
+      <h2>오늘 푼 문제부터<br>쌓아 볼까요?</h2>
+      <div class="actions">
+        <a class="btn primary" href="https://chromewebstore.google.com/detail/ifmnjdcbbojifiogejdhfonbidmpolfp" target="_blank" rel="noopener">크롬에 추가</a>
+        <a class="btn ghost" href="download/kbigdata-hub-1.8.0.zip">zip 내려받기 (1.8.0)</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/PSH04man/kbigdata-hub" target="_blank" rel="noopener">소스 코드</a>
+    <a href="https://gist.github.com/PSH04man/b8c225e20499e2a76c132e46a57e10af" target="_blank" rel="noopener">개인정보처리방침</a>
+    <a href="https://portal.k-bigdata.kr/coding.html" target="_blank" rel="noopener">학과 포털</a>
+    <span class="copy">K-BigData Hub · 빅데이터소프트웨어공학과</span>
+  </div>
+</footer>
+
+<script>
+  // 설치 직후(?installed=1)면 맨 위에 안내
+  if (new URLSearchParams(location.search).has("installed")) document.getElementById("welcome").classList.add("on");
+  // 스크롤하면 위 막대에 선
+  const bar = document.getElementById("bar");
+  addEventListener("scroll", () => bar.classList.toggle("scrolled", scrollY > 8), { passive: true });
+  // 화면에 들어오면 떠오르기
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+</script>
+<script type="module" src="hero.js"></script>
+</body>
+</html>
