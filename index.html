@@ -46,6 +46,7 @@
       </div>
       <p class="note">무료 · 크롬, 웨일, 엣지 · GitHub 계정 필요</p>
     </div>
+    <div class="hero-legend" aria-hidden="true"><span>칸 하나 = 문제 하나 · 높이 = 난이도</span><i style="background:#3468e8"></i><span>Java</span><i style="background:#5b52d6"></i><span>C</span><i style="background:#159b8b"></i><span>Python</span><i style="background:#119fc3"></i><span>SQL</span><i style="background:#8059c7"></i><span>Ubuntu</span></div>
   </section>
 
   <section class="block gray" id="how">
@@ -61,7 +62,7 @@
         </div>
         <div class="step reveal">
           <div><span class="num">02</span><h3>문제마다 폴더 하나,<br>코드와 README</h3><p>문제, 난이도, 입출력 예제가 README에 같이 적혀요. 나중에 다시 봐도 무슨 문제였는지 바로 알 수 있어요.</p></div>
-          <div class="visual"><img src="assets/shot-readme.png" alt="GitHub에 올라간 README" width="480"></div>
+          <div class="visual"><img src="assets/shot-readme.png" alt="GitHub에 올라간 README 예시" width="480"></div>
         </div>
         <div class="step reveal">
           <div><span class="num">03</span><h3>다시 풀어도<br>헷갈리지 않게</h3><p>같은 코드면 다시 올리지 않아요. 코드를 고쳐서 다시 맞히면 새 파일로 남길지, 덮어쓸지 골라요.</p></div>
@@ -106,12 +107,17 @@
     <div class="wrap">
       <p class="eyebrow">지원하는 문제</p>
       <h2>기초 코딩 450제 전부</h2>
+      <div class="stats">
+        <div class="stat"><b data-count="450">0</b><span>올릴 수 있는 문제</span></div>
+        <div class="stat"><b data-count="5">0</b><span>언어 · 명령어</span></div>
+        <div class="stat"><b data-count="1">0</b><span>번 누르면 올라가요</span></div>
+      </div>
       <div class="langs">
-        <div class="lang">Java<small>100문제 · .java</small></div>
-        <div class="lang">C<small>100문제 · .c</small></div>
-        <div class="lang">Python<small>100문제 · .py</small></div>
-        <div class="lang">SQL<small>100문제 · .sql</small></div>
-        <div class="lang">Ubuntu<small>50문제 · .sh</small></div>
+        <div class="lang" style="--c:#3468e8;--fill:100%">Java<small>100문제 · .java</small></div>
+        <div class="lang" style="--c:#5b52d6;--fill:100%">C<small>100문제 · .c</small></div>
+        <div class="lang" style="--c:#159b8b;--fill:100%">Python<small>100문제 · .py</small></div>
+        <div class="lang" style="--c:#119fc3;--fill:100%">SQL<small>100문제 · .sql</small></div>
+        <div class="lang" style="--c:#8059c7;--fill:50%">Ubuntu<small>50문제 · .sh</small></div>
       </div>
     </div>
   </section>
@@ -170,8 +176,19 @@
   addEventListener("scroll", () => bar.classList.toggle("scrolled", scrollY > 8), { passive: true });
   // 화면에 들어오면 떠오르기
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
-  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+  document.querySelectorAll(".reveal, .langs").forEach(el => io.observe(el));
+  // 숫자는 화면에 들어오면 0부터 올라감
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const count = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; count.unobserve(e.target);
+    const el = e.target, to = +el.dataset.count, t0 = performance.now();
+    if (reduce) return (el.textContent = to);
+    const step = now => { const p = Math.min(1, (now - t0) / 1400); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }), { threshold: 0.5 });
+  document.querySelectorAll("[data-count]").forEach(el => count.observe(el));
 </script>
+<script src="bg.js"></script>
 <script type="module" src="hero.js"></script>
 </body>
 </html>
