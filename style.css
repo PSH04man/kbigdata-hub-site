@@ -178,6 +178,9 @@ footer .copy { margin-left: auto; }
 /* 스크롤 연동(CSS만): 되는 브라우저에서만 위 효과를 스크롤 위치에 묶음. 안 되면 위의 한 번 재생 방식 그대로 */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
+    /* 위 막대 아래 읽은 만큼 차오르는 선 */
+    .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--sky); transform-origin: 0 50%; animation: fill linear both; animation-timeline: scroll(root); }
+    @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     /* 첫 화면 글은 화면 밖으로 나갈수록 위로 흐려지고, 구는 살짝 작아짐.
        .hero 는 overflow:hidden 이라 안쪽에서 view() 를 쓰면 .hero 자신이 기준이 돼 멈춤 → .hero 에 이름 붙인 타임라인 */
     .hero { view-timeline: --hero; }
