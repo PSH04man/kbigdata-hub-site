@@ -79,13 +79,13 @@ pgeo.setAttribute("size", new THREE.BufferAttribute(size, 1));
 pgeo.setAttribute("alpha", new THREE.BufferAttribute(alpha, 1));
 pgeo.setAttribute("ball", new THREE.BufferAttribute(ball, 1));
 const points = new THREE.Points(pgeo, new THREE.ShaderMaterial({
-  uniforms: { px: { value: 1 } }, transparent: true, depthWrite: false,
+  uniforms: { px: { value: 1 }, hard: { value: 0 } }, transparent: true, depthWrite: false,
   vertexShader: `attribute vec3 tint; attribute float size, alpha, ball; uniform float px; varying vec3 vC; varying float vA, vB;
     void main() { vC = tint; vA = alpha; vB = ball; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = size * px / -mv.z; gl_Position = projectionMatrix * mv; }`,
   // 구슬(vB=1)은 원 안에서 구 법선을 만들어 왼쪽 위 빛으로 밝은 면·어두운 면·작은 반사광을 넣음
-  fragmentShader: `varying vec3 vC; varying float vA, vB;
+  fragmentShader: `varying vec3 vC; varying float vA, vB; uniform float hard;
     void main() { vec2 q = (gl_PointCoord - .5) * 2.; float d = length(q);
-      float a = vA * (1. - smoothstep(mix(.55, .9, vB), 1., d)); if (a < mix(.01, .5, vB)) discard; // 구슬은 반투명 가장자리를 남기지 않음(뒤 구슬을 가려 검은 테두리가 됨)
+      float a = vA * (1. - smoothstep(mix(.55, .9, vB), 1., d)); if (a < mix(.01, .5, vB * hard)) discard; // 도넛(hard=1)은 반투명 가장자리를 남기지 않음(뒤 구슬을 가려 검은 테두리가 됨). 구는 뒤쪽 흐린 구슬이 보여야 해서 그대로
       vec3 n = vec3(q.x, -q.y, sqrt(max(0., 1. - d * d))), L = normalize(vec3(-.45, .6, .66));
       float dif = max(dot(n, L), 0.), spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 28.);
       gl_FragColor = vec4(mix(vC, vC * (.68 + .46 * dif) + spec * .5, vB), a); // 어두운 면도 제 색이 남게(가장자리가 검게 죽지 않게)
@@ -231,8 +231,8 @@ function update(t, dt) {
     col.copy(COLORS[c.lang]).lerp(WHITE, (dark ? 0.36 - c.lvl * 0.18 : 0.18 - c.lvl * 0.09) + c.glow * 0.4);
     col.multiplyScalar(1 - c.w[1] * 0.45 * (1 - smooth(-0.9, 0.7, D.z))); // 도넛 뒤쪽 구슬은 어둡게
     if (i === hoverId) col.copy(PICK);
-    pos.set([c.p.x, c.p.y, c.p.z], i * 3); tint.set([col.r, col.g, col.b], i * 3); ball[i] = c.w[1];
-    size[i] = (6.5 + c.lvl * 2.8) * (1 + c.w[1] * 0.75) * (1 + c.glow * 0.25) * (i === hoverId ? 1.45 : 1) * (0.4 + 0.6 * fade);
+    pos.set([c.p.x, c.p.y, c.p.z], i * 3); tint.set([col.r, col.g, col.b], i * 3); ball[i] = c.w[0] + c.w[1]; // 구와 도넛은 빛 받는 구슬, 막대로 갈 땐 납작한 점
+    size[i] = (6.5 + c.lvl * 2.8) * (1 + c.w[0] * 0.3 + c.w[1] * 0.75) * (1 + c.glow * 0.25) * (i === hoverId ? 1.45 : 1) * (0.4 + 0.6 * fade);
     alpha[i] = Math.min(1, c.a + c.glow * 0.3) * fade;
     const foot = 0.86 * Math.min(1, grow * 6); // 다 가라앉은 상자는 바닥 자국도 남기지 않게
     bars.setMatrixAt(i, m4.compose(v.set(c.b.x, 0, c.b.z), q0, scl.set(foot, Math.max(0.001, h * grow), foot)));
@@ -244,7 +244,7 @@ function update(t, dt) {
     shown = Math.max(shown, grow);
   });
   for (const k of ["position", "tint", "size", "alpha", "ball"]) pgeo.attributes[k].needsUpdate = true;
-  points.material.depthWrite = MW[1] > 0.5; // 구슬끼리 앞뒤 가림이 맞게
+  points.material.depthWrite = MW[1] > 0.5; points.material.uniforms.hard.value = MW[1]; // 구슬끼리 앞뒤 가림이 맞게
   bars.visible = shown > 0;
   plateMat.opacity = onBoard * (dark ? 0.32 : 0.6); shadowMat.opacity = onBoard * (dark ? 0.5 : 0.16); // 바닥판은 그 위에 선 상자 양만큼
   flags.forEach(el => { el.style.opacity = 0; });
