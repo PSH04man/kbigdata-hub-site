@@ -188,11 +188,13 @@
     requestAnimationFrame(step);
   }), { threshold: 0.5 });
   document.querySelectorAll("[data-count]").forEach(el => count.observe(el));
-  // 사용 영상은 화면에 보일 때만 혼자 반복 재생 (누르면 멈춤/다시 재생). '움직임 줄이기'면 자동 재생 대신 조작 막대
+  // 사용 영상은 화면에 보일 때만 혼자 반복 재생, 마우스 올리면 멈추고 빼면 다시 재생 (누르면 멈춤/재생). '움직임 줄이기'면 자동 재생 대신 조작 막대
   const film = document.querySelector(".video video");
   if (reduce) film.controls = true;
   else {
-    new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? film.play().catch(() => {}) : film.pause()), { threshold: 0.35 }).observe(film);
+    new IntersectionObserver(es => es.forEach(e => e.isIntersecting && !film.matches(":hover") ? film.play().catch(() => {}) : film.pause()), { threshold: 0.35 }).observe(film);
+    film.onmouseenter = () => film.pause();
+    film.onmouseleave = () => film.play().catch(() => {});
     film.onclick = () => film.paused ? film.play() : film.pause();
   }
 </script>
