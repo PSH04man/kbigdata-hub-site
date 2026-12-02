@@ -9,7 +9,7 @@
 <meta property="og:description" content="포털에서 맞힌 코드, 내 GitHub에 쌓여요.">
 <meta property="og:image" content="assets/demo-poster.jpg">
 <link rel="icon" href="assets/icon128.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
@@ -192,18 +192,6 @@
       n.replaceWith(f);
     });
     split(h1);
-  }
-  // 커밋 레일: 섹션마다 커밋 점 하나. 선은 CSS 가 스크롤만큼 채우고, 점은 선이 닿으면 켜짐 (넓은 화면 + 스크롤 연동 되는 브라우저만)
-  if (CSS.supports("animation-timeline: scroll()")) {
-    const MSG = ["init: K-BigData Hub", "feat: 동작 방식", "docs: 사용 영상", "feat: 설치·설정", "feat: 450제 지원", "chore: 내 정보 보호", "docs: 자주 묻는 질문", "release: 크롬에 추가"];
-    const secs = [...document.querySelectorAll("main > section")], rail = document.createElement("nav");
-    rail.className = "rail"; rail.setAttribute("aria-hidden", "true");
-    rail.innerHTML = "<i></i>" + secs.map((s, k) => `<a tabindex="-1" href="#${s.id || (s.id = "sec" + k)}"><span><code>${(0x9e3779b1 * (k + 7) >>> 0).toString(16).slice(0, 7)}</code>${MSG[k] || ""}</span></a>`).join("");
-    document.body.append(rail);
-    const dots = [...rail.querySelectorAll("a")]; let at = [];
-    const place = () => { const max = document.documentElement.scrollHeight - innerHeight; at = secs.map((s, k) => k ? Math.min(1, Math.max(0, (s.getBoundingClientRect().top + scrollY - innerHeight * 0.45) / max)) : 0); dots.forEach((d, k) => d.style.top = at[k] * 100 + "%"); mark(); };
-    const mark = () => { const p = scrollY / (document.documentElement.scrollHeight - innerHeight); let cur = 0; dots.forEach((d, k) => { const on = p >= at[k] - 0.002; d.classList.toggle("on", on); if (on) cur = k; }); dots.forEach((d, k) => d.classList.toggle("cur", k === cur)); };
-    addEventListener("scroll", mark, { passive: true }); addEventListener("resize", place); addEventListener("load", place); place();
   }
   // 화면에 들어오면 떠오르기
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
