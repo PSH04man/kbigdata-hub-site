@@ -352,9 +352,8 @@ addEventListener("resize", resize);
 resize();
 setMode(0);
 booted = true;
-{ const q = new URLSearchParams(location.search);
-  if (q.get("repo")) { form.elements.repo.value = q.get("repo"); loadRepo(q.get("repo")); }
-  else if (q.has("installed")) light(new Set(), ""); } // 설치 직후엔 모두 꺼진 구에서 시작
+{ const q = new URLSearchParams(location.search); // 기본은 전부 켜진 구. 저장소를 넣었을 때만 푼 문제만 남김
+  if (q.get("repo")) { form.elements.repo.value = q.get("repo"); loadRepo(q.get("repo")); } }
 
 let visible = true, last = 0;
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(host);
