@@ -99,6 +99,11 @@ h2 { margin: 0; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.3; letter-sp
 /* 영상 */
 .video { margin-top: 48px; border-radius: 28px; overflow: hidden; background: var(--navy); aspect-ratio: 16 / 9; }
 .video video { width: 100%; height: 100%; display: block; }
+/* 마우스 올려 멈추면 가운데 일시정지 아이콘이 잠깐 보였다 사라짐 */
+.video { position: relative; }
+.pause-flash { position: absolute; top: 50%; left: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; background: rgba(11,23,57,.72); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+.video.flash .pause-flash { animation: pause-flash .6s ease-out; }
+@keyframes pause-flash { 0% { opacity: 0; transform: scale(.85); } 20% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; } }
 .video-note { margin-top: 12px; color: var(--mute); font-size: 14px; }
 
 /* 처음 한 번만 */
