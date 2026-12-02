@@ -126,14 +126,19 @@ const LEGEND = ["점 1개 = 문제 1개 · 크기 = 난이도 · 선 = 같은 �
 const clock = new THREE.Clock();
 let mode = 0, lastSwitch = 0, lean = 0;
 const MW = [1, 0, 0]; // 이름표·호가 따라가는 보기별 비중
+// 글·탭을 바꿀 때 View Transitions 로 이어서 움직임 (안 되는 브라우저·움직임 줄이기·첫 그리기는 바로 바꿈)
+let booted = false;
+const swap = (fn, what) => { if (booted && !reduce && document.startViewTransition && !document.hidden) { document.documentElement.dataset.vt = what; document.startViewTransition(fn); } else fn(); }; // what = 이번에 바뀌는 것만 이름을 받음
 function setMode(k) {
   mode = k;
   const t = clock.getElapsedTime();
   const diag = k === 2 || MW[2] > 0.5; // 막대로 들어가거나 막대에서 나올 때는 앞 왼쪽 모서리에서 대각선 물결로, 나머지는 고리를 따라 언어 순서로
   cells.forEach((c, i) => { c.from = [...c.w]; c.sf = c.vis; c.st = +(k === 2); c.t0 = t + (diag ? (c.b.x + 20 - c.b.z + 14) / 68 * 0.9 : (i / N) * 0.7); });
-  for (const b of tabs.children) b.setAttribute("aria-pressed", b.dataset.k == k);
-  document.querySelector(".legend").innerHTML = `<span>${LEGEND[k]}</span>` +
-    LANGS.map((n, l) => `<span><i style="background:${HEX[l]};border-radius:50%"></i>${n}</span>`).join("");
+  swap(() => {
+    for (const b of tabs.children) b.setAttribute("aria-pressed", b.dataset.k == k);
+    document.querySelector(".legend").innerHTML = `<span>${LEGEND[k]}</span>` +
+      LANGS.map((n, l) => `<span><i style="background:${HEX[l]};border-radius:50%"></i>${n}</span>`).join("");
+  }, "mode");
   lastSwitch = t;
 }
 tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setMode(+b.dataset.k); });
@@ -155,7 +160,7 @@ const smooth = (a, b, x) => { x = Math.min(Math.max((x - a) / (b - a), 0), 1); r
 const front = z => 0.14 + 0.86 * smooth(-0.3, 0.45, z); // 뒤쪽 반구는 옅게
 const qG = new THREE.Quaternion(), qD = new THREE.Quaternion(), q0 = new THREE.Quaternion(), B = new THREE.Vector3(), scl = new THREE.Vector3(), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4(), eu = new THREE.Euler(), G = new THREE.Vector3(), D = new THREE.Vector3(), v = new THREE.Vector3(), sv = new THREE.Vector3();
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), lray = new THREE.Ray(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), near = new THREE.Vector3();
-const col = new THREE.Color(), WHITE = new THREE.Color("#ffffff"), PICK = new THREE.Color(dark ? "#ffffff" : "#0b1739");
+const col = new THREE.Color(), WHITE = new THREE.Color("#ffffff"), DIM = new THREE.Color("#33456f"), PICK = new THREE.Color(dark ? "#ffffff" : "#0b1739");
 let slots = [], lastSlot = -9, tslots = [], lastT = -9, tLang = 0, flagN = 0, calm = 0;
 function addTopic(t) { // 막대 보기: 언어를 돌아가며 문제 3개 이상인 주제 하나
   for (let tries = 0; tries < 5; tries++) {
@@ -189,7 +194,41 @@ function place(el, p) {
   el.style.transform = `translate(${(sv.x + 1) / 2 * viz.clientWidth}px, ${(1 - sv.y) / 2 * viz.clientHeight}px)`;
 }
 
+// 내 저장소로 불 켜기: 공개 저장소의 폴더 이름(JAVA-030. 제목)에서 문제 번호를 찾아 그 점만 밝힘. 나머지는 꺼진 점
+const solved = new Set(), byId = new Map(cells.map((c, i) => [c.id.toUpperCase(), i]));
+let mineOn = 0, mineW = 0; // 켜기 모드(0/1)와 그쪽으로 부드럽게 따라가는 비중
+const form = document.querySelector(".mine"), msg = form?.querySelector(".mine-msg");
+const kick = () => { if (reduce) { update(4, 0); renderer.render(scene, camera); } };
+function light(ids, repo) {
+  solved.clear();
+  const t = clock.getElapsedTime(), order = [...ids].map(id => byId.get(id)).filter(i => i !== undefined).sort((a, b) => a - b);
+  order.forEach((i, k) => { solved.add(i); cells[i].t1 = t + 0.4 + k * Math.min(0.035, 2.4 / order.length); }); // 번호 순으로 차례차례 켜짐
+  mineOn = 1;
+  const per = LANGS.map((n, l) => `${n} ${order.filter(i => cells[i].lang === l).length}`).join(" · ");
+  swap(() => { msg.innerHTML = repo ? `<b>${order.length}</b> / ${N} 풀었어요 · ${per}` : `아직 켜진 점이 없어요. 풀 때마다 하나씩 켜져요.`; }, "mine");
+  kick();
+}
+async function loadRepo(text) {
+  const repo = String(text || "").trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").replace(/^\/+|\/+$/g, "").replace(/\.git$/i, "");
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { msg.textContent = "아이디/저장소 형식으로 넣어 주세요."; return; }
+  msg.textContent = "저장소를 읽는 중…";
+  const get = async u => { const r = await fetch("https://api.github.com/repos/" + u, { headers: { Accept: "application/vnd.github+json" } }); if (!r.ok) throw r.status; return r.json(); };
+  try {
+    const info = await get(repo), tree = await get(`${repo}/git/trees/${encodeURIComponent(info.default_branch)}?recursive=1`);
+    const ids = new Set();
+    for (const { path } of tree.tree) for (const m of path.matchAll(/(?:^|\/)((?:JAVA|C|PY|SQL|LINUX)-\d{3})(?=[. /]|$)/gi)) ids.add(m[1].toUpperCase());
+    light(ids, repo);
+    if (tree.truncated) setTimeout(() => { msg.innerHTML += " (저장소가 커서 일부만 읽었어요)"; }, 600); // 전환이 끝난 뒤 덧붙임
+    history.replaceState(null, "", "?repo=" + repo);
+  } catch (e) {
+    msg.textContent = e === 404 ? "저장소를 못 찾았어요. 공개 저장소만 읽을 수 있어요." : e === 403 || e === 429 ? "GitHub 조회 한도(1시간 60번)를 넘었어요. 잠시 뒤 다시 해 주세요." : "불러오지 못했어요. 주소를 확인해 주세요.";
+  }
+}
+form?.addEventListener("submit", e => { e.preventDefault(); loadRepo(form.elements.repo.value); });
+form?.addEventListener("reset", () => { mineOn = 0; msg.textContent = ""; history.replaceState(null, "", location.pathname); setTimeout(kick, 0); });
+
 function update(t, dt) {
+  mineW = reduce ? mineOn : mineW + (mineOn - mineW) * Math.min(1, dt * 2);
   if (!drag) { vel += (BASE - vel) * Math.min(1, dt * 0.7); spin += vel * dt; }
   qG.setFromEuler(eu.set(0.25, spin, 0)); // 구는 위가 살짝 보이게
   qD.setFromEuler(eu.set(0.62, spin * 0.5, 0)); // 도넛은 관 두께가 읽히게 비스듬히 놓고 자기 축으로 천천히 돎
@@ -230,15 +269,19 @@ function update(t, dt) {
     c.glow = reduce ? g : c.glow + (g - c.glow) * Math.min(1, dt * 6);
     col.copy(COLORS[c.lang]).lerp(WHITE, (dark ? 0.36 - c.lvl * 0.18 : 0.18 - c.lvl * 0.09) + c.glow * 0.4);
     col.multiplyScalar(1 - c.w[1] * 0.45 * (1 - smooth(-0.9, 0.7, D.z))); // 도넛 뒤쪽 구슬은 어둡게
+    const on = solved.has(i) ? (reduce ? 1 : smooth(0, 0.5, t - c.t1)) : 0, off = mineW * (1 - on); // off = 꺼진 정도
+    const pop = solved.has(i) && !reduce ? Math.sin(Math.PI * Math.min(Math.max((t - c.t1) / 0.7, 0), 1)) : 0; // 켜질 때 한 번 톡
+    col.lerp(DIM, off * 0.8).lerp(WHITE, pop * 0.5);
     if (i === hoverId) col.copy(PICK);
     pos.set([c.p.x, c.p.y, c.p.z], i * 3); tint.set([col.r, col.g, col.b], i * 3); ball[i] = c.w[0] + c.w[1]; // 구와 도넛은 빛 받는 구슬, 막대로 갈 땐 납작한 점
-    size[i] = (6.5 + c.lvl * 2.8) * (1 + c.w[0] * 0.3 + c.w[1] * 0.75) * (1 + c.glow * 0.25) * (i === hoverId ? 1.45 : 1) * (0.4 + 0.6 * fade);
-    alpha[i] = Math.min(1, c.a + c.glow * 0.3) * fade;
+    size[i] = (6.5 + c.lvl * 2.8) * (1 + c.w[0] * 0.3 + c.w[1] * 0.75) * (1 + c.glow * 0.25) * (i === hoverId ? 1.45 : 1) * (0.4 + 0.6 * fade) * (1 - off * 0.3) * (1 + pop * 0.9);
+    alpha[i] = Math.min(1, c.a + c.glow * 0.3) * fade * (1 - off * 0.55);
     const foot = 0.86 * Math.min(1, grow * 6); // 다 가라앉은 상자는 바닥 자국도 남기지 않게
-    bars.setMatrixAt(i, m4.compose(v.set(c.b.x, 0, c.b.z), q0, scl.set(foot, Math.max(0.001, h * grow), foot)));
+    bars.setMatrixAt(i, m4.compose(v.set(c.b.x, 0, c.b.z), q0, scl.set(foot, Math.max(0.001, h * grow * (1 - off * 0.75) * (1 + pop * 0.3)), foot))); // 안 푼 문제는 낮게 깔림
     onBoard += grow / N;
     col.copy(COLORS[c.lang]).lerp(WHITE, (dark ? 0.42 - c.lvl * 0.19 : 0.5 - c.lvl * 0.22) + c.glow * 0.25 + tg * 0.3);
     col.multiplyScalar((0.74 + 0.26 * smooth(-12, 12, c.b.z)) * (1 - tmax * 0.22 * (1 - tg))); // 뒤쪽 구역은 살짝 어둡게, 강조 중엔 나머지를 조금 낮춤
+    col.lerp(DIM, off * 0.75).lerp(WHITE, pop * 0.4);
     if (i === hoverId) col.copy(PICK);
     bars.setColorAt(i, col);
     shown = Math.max(shown, grow);
@@ -270,7 +313,7 @@ function update(t, dt) {
       }
     }
   };
-  for (const s of slots) if (s.key !== hot) arc(s.key, lit.get(s.key) * 0.55, reduce ? 1 : ease((t - s.t0) / 1.8));
+  for (const s of slots) if (s.key !== hot) arc(s.key, lit.get(s.key) * 0.55 * (1 - mineW * 0.8),reduce ? 1 : ease((t - s.t0) / 1.8));
   if (hot) arc(hot, 0.9, 1); // 도넛·막대에서는 MW[0] 으로 꺼짐 → 같은 주제 구슬·상자만 밝아짐
   ageo.setDrawRange(0, n);
   ageo.attributes.position.needsUpdate = ageo.attributes.color.needsUpdate = true;
@@ -308,6 +351,10 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 setMode(0);
+booted = true;
+{ const q = new URLSearchParams(location.search);
+  if (q.get("repo")) { form.elements.repo.value = q.get("repo"); loadRepo(q.get("repo")); }
+  else if (q.has("installed")) light(new Set(), ""); } // 설치 직후엔 모두 꺼진 구에서 시작
 
 let visible = true, last = 0;
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(host);

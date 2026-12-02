@@ -9,7 +9,7 @@
 <meta property="og:description" content="포털에서 맞힌 코드, 내 GitHub에 쌓여요.">
 <meta property="og:image" content="assets/demo-poster.jpg">
 <link rel="icon" href="assets/icon128.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
@@ -45,6 +45,11 @@
         <a class="btn ghost" href="#setup">설치 방법 보기</a>
       </div>
       <p class="note">무료 · 크롬, 웨일, 엣지 · GitHub 계정 필요</p>
+      <form class="mine" autocomplete="off">
+        <label for="mine-repo">내 풀이로 불 켜기</label>
+        <div><input id="mine-repo" name="repo" placeholder="아이디/저장소" spellcheck="false"><button type="submit">켜기</button><button type="reset" aria-label="지우기">×</button></div>
+        <p class="mine-msg" aria-live="polite"></p>
+      </form>
     </div>
     <div class="legend" aria-hidden="true"><span>점 1개 = 문제 1개 · 크기 = 난이도 · 선 = 같은 주제</span></div>
   </section>
@@ -108,9 +113,9 @@
       <p class="eyebrow">지원하는 문제</p>
       <h2>기초 코딩 450제 전부</h2>
       <div class="stats">
-        <div class="stat"><b data-count="450">0</b><span>올릴 수 있는 문제</span></div>
-        <div class="stat"><b data-count="5">0</b><span>언어 · 명령어</span></div>
-        <div class="stat"><b data-count="3">0</b><span>난이도 단계</span></div>
+        <div class="stat"><b data-count="450" style="--to:450">0</b><span>올릴 수 있는 문제</span></div>
+        <div class="stat"><b data-count="5" style="--to:5">0</b><span>언어 · 명령어</span></div>
+        <div class="stat"><b data-count="3" style="--to:3">0</b><span>난이도 단계</span></div>
       </div>
       <div class="bars" role="img" aria-label="언어별 문제 수: Java 100, C 100, Python 100, SQL 100, Ubuntu 50. 난이도는 입문, 기초 응용, 종합 활용 순">
         <div class="brow"><b>Java</b><div class="btrack"><i class="l0" style="--w:51%">51</i><i class="l1" style="--w:34%">34</i><i class="l2" style="--w:15%">15</i></div><span>100문제 · .java</span></div>
@@ -175,6 +180,31 @@
   // 스크롤하면 위 막대에 선
   const bar = document.getElementById("bar");
   addEventListener("scroll", () => bar.classList.toggle("scrolled", scrollY > 8), { passive: true });
+  // 키네틱 타이포: 제목을 낱말 단위로 쪼갬 (읽어 주는 글은 aria-label 로 그대로)
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const h1 = document.querySelector(".hero h1"); let i = 0;
+    h1.setAttribute("aria-label", h1.innerText.replace(/\s+/g, " "));
+    const split = node => [...node.childNodes].forEach(n => {
+      if (n.nodeType !== 3) return n.nodeType === 1 && split(n);
+      const f = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) return f.append(w); const s = document.createElement("span"); s.className = "w"; s.setAttribute("aria-hidden", "true");
+        s.style.setProperty("--i", i++); s.textContent = w; f.append(s); });
+      n.replaceWith(f);
+    });
+    split(h1);
+  }
+  // 커밋 레일: 섹션마다 커밋 점 하나. 선은 CSS 가 스크롤만큼 채우고, 점은 선이 닿으면 켜짐 (넓은 화면 + 스크롤 연동 되는 브라우저만)
+  if (CSS.supports("animation-timeline: scroll()")) {
+    const MSG = ["init: K-BigData Hub", "feat: 동작 방식", "docs: 사용 영상", "feat: 설치·설정", "feat: 450제 지원", "chore: 내 정보 보호", "docs: 자주 묻는 질문", "release: 크롬에 추가"];
+    const secs = [...document.querySelectorAll("main > section")], rail = document.createElement("nav");
+    rail.className = "rail"; rail.setAttribute("aria-hidden", "true");
+    rail.innerHTML = "<i></i>" + secs.map((s, k) => `<a tabindex="-1" href="#${s.id || (s.id = "sec" + k)}"><span><code>${(0x9e3779b1 * (k + 7) >>> 0).toString(16).slice(0, 7)}</code>${MSG[k] || ""}</span></a>`).join("");
+    document.body.append(rail);
+    const dots = [...rail.querySelectorAll("a")]; let at = [];
+    const place = () => { const max = document.documentElement.scrollHeight - innerHeight; at = secs.map((s, k) => k ? Math.min(1, Math.max(0, (s.getBoundingClientRect().top + scrollY - innerHeight * 0.45) / max)) : 0); dots.forEach((d, k) => d.style.top = at[k] * 100 + "%"); mark(); };
+    const mark = () => { const p = scrollY / (document.documentElement.scrollHeight - innerHeight); let cur = 0; dots.forEach((d, k) => { const on = p >= at[k] - 0.002; d.classList.toggle("on", on); if (on) cur = k; }); dots.forEach((d, k) => d.classList.toggle("cur", k === cur)); };
+    addEventListener("scroll", mark, { passive: true }); addEventListener("resize", place); addEventListener("load", place); place();
+  }
   // 화면에 들어오면 떠오르기
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
   document.querySelectorAll(".reveal, .bars").forEach(el => io.observe(el));
@@ -183,7 +213,7 @@
   const count = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; count.unobserve(e.target);
     const el = e.target, to = +el.dataset.count, t0 = performance.now();
-    if (reduce) return (el.textContent = to);
+    if (reduce || CSS.supports("animation-timeline: view()")) return (el.textContent = to); // 스크롤 연동이 되면 숫자는 CSS(@property)가 올림
     const step = now => { const p = Math.min(1, (now - t0) / 1400); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }), { threshold: 0.5 });
@@ -200,6 +230,6 @@
     film.onpause = () => { const box = film.parentNode; box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); };
   }
 </script>
-<script type="module" src="hero.js"></script>
+<script type="module" src="hero.js?v=3"></script>
 </body>
 </html>
