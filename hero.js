@@ -42,13 +42,28 @@ const cells = problems.map(([id, lang, lvl, topic]) => {
 // 3D 막대: 언어마다 가로 10칸 구역(앞줄 Java·C·Python, 뒷줄 SQL·Ubuntu), 높이 = 난이도. c.b = 판 위 막대 윗면 자리
 const BG = 1.14, BLOCK = 10 * BG + 2.2, SPOT = [[-1, 0.5], [0, 0.5], [1, 0.5], [-0.5, -0.5], [0.5, -0.5]];
 seen.fill(0);
-for (const c of cells) { const k = seen[c.lang]++; c.b.set(SPOT[c.lang][0] * BLOCK + (k % 10 - 4.5) * BG, 0.4 + c.lvl * 0.95, SPOT[c.lang][1] * BLOCK + (Math.floor(k / 10) - 4.5) * BG); }
+for (const c of cells) { const k = seen[c.lang]++; c.b.set(SPOT[c.lang][0] * BLOCK + (k % 10 - 4.5) * BG, [0.6, 1.9, 3.4][c.lvl], SPOT[c.lang][1] * BLOCK + (4.5 - Math.floor(k / 10)) * BG); } // 세 단계가 한눈에 갈리게 높이 차를 크게, 앞은 낮고 뒤로 갈수록 높아 가려지지 않음
 const box = new THREE.BoxGeometry(1, 1, 1);
 box.translate(0, 0.5, 0); // 바닥에서 위로 자라게
-const bars = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.02 }), N);
+const py = box.attributes.position, shade = [];
+for (let j = 0; j < py.count; j++) { const y = 0.5 + 0.5 * py.getY(j); shade.push(y, y, y); } // 옆면은 아래가 어둡고 위로 밝게, 윗면이 가장 밝음 (instanceColor 와 곱해짐)
+box.setAttribute("color", new THREE.Float32BufferAttribute(shade, 3));
+const bars = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.02, vertexColors: true }), N);
 bars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 const board = new THREE.Group();
-board.scale.setScalar(0.055); board.position.y = -0.2;
+board.scale.setScalar(0.0465); board.position.set(-0.27, -0.25, 1.5); // 카메라 쪽으로 당겨 원근감을 키우고 크기는 그만큼 줄임
+// 구역마다 얇은 바닥판과 그 아래 번진 그림자 → 땅에 서 있게
+const sh = document.createElement("canvas"), sx = sh.getContext("2d");
+sh.width = sh.height = 128; sx.filter = "blur(12px)"; sx.fillStyle = "#000"; sx.fillRect(30, 30, 68, 68);
+const plateMat = new THREE.MeshStandardMaterial({ color: dark ? 0x4a6ab0 : 0xffffff, roughness: 0.9, transparent: true, opacity: 0, depthWrite: false });
+const shadowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, opacity: 0, depthWrite: false });
+LANGS.forEach((n, l) => {
+  const rows = perLang[l] / 10, wx = 10 * BG + 0.9, wz = rows * BG + 0.9, x = SPOT[l][0] * BLOCK, z = SPOT[l][1] * BLOCK + (10 - rows) / 2 * BG;
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(wx, 0.18, wz), plateMat), shadow = new THREE.Mesh(new THREE.PlaneGeometry(wx * 1.9, wz * 1.9), shadowMat);
+  plate.position.set(x, -0.1, z); shadow.position.set(x + 0.8, -0.25, z - 0.6); shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = -2; plate.renderOrder = -1;
+  board.add(shadow, plate);
+});
 board.add(bars); world.add(board);
 const topics = new Map();
 cells.forEach((c, i) => { if (!topics.has(c.key)) topics.set(c.key, []); topics.get(c.key).push(i); });
@@ -85,7 +100,7 @@ const names = LANGS.map((n, l) => {
   const el = document.createElement("span"), am = start[l] + span[l] / 2;
   el.className = "viz-label"; el.innerHTML = `<b>${n}</b>${perLang[l]}문제`; viz.append(el);
   return { el, g: new THREE.Vector3(Math.sin(am), -0.88, Math.cos(am)), d: new THREE.Vector3(1.32 * Math.sin(am), 1.32 * Math.cos(am), 0), back: SPOT[l][1] < 0,
-    b: new THREE.Vector3(SPOT[l][0] * BLOCK, 0, SPOT[l][1] * BLOCK + (SPOT[l][1] < 0 ? -5 * BG - 0.9 : (perLang[l] / 10 - 5) * BG + 0.9)) }; // 구는 남극 아래 고리, 도넛은 조각 바깥, 막대는 앞줄 구역 앞·뒷줄 구역 뒤
+    b: new THREE.Vector3(SPOT[l][0] * BLOCK, SPOT[l][1] < 0 ? 3.6 : 0, SPOT[l][1] * BLOCK + (10 - perLang[l] / 10) / 2 * BG + (SPOT[l][1] < 0 ? -1 : 1) * (perLang[l] / 20 * BG + 0.9)) }; // 구는 남극 아래 고리, 도넛은 조각 바깥, 막대는 앞줄 구역 앞·뒷줄 구역 뒤
 });
 const tip = document.createElement("span");
 tip.className = "viz-tip"; viz.append(tip);
@@ -93,6 +108,12 @@ const tabs = document.createElement("div");
 tabs.className = "viz-tabs";
 tabs.innerHTML = ["구", "도넛", "막대"].map((n, k) => `<button type="button" data-k="${k}">${n}</button>`).join("");
 host.append(tabs);
+// 막대 보기에서 자동으로 밝히는 주제의 글 (두 개를 번갈아 써서 넘어갈 때 겹쳐 사라지고 나타남)
+const flags = [0, 1].map(() => {
+  const el = document.createElement("span");
+  el.innerHTML = `<span style="transform:translate(-50%,-135%);padding:5px 11px;border-radius:8px;font-size:12px;line-height:1.4;color:${dark ? "#c5cfe3" : "#4e5968"};background:${dark ? "rgba(11,23,57,.72)" : "rgba(255,255,255,.88)"};box-shadow:0 4px 14px rgba(11,23,57,${dark ? ".35" : ".12"})"></span>`;
+  el.style.opacity = 0; viz.append(el); return el;
+});
 const LEGEND = ["점 1개 = 문제 1개 · 크기 = 난이도 · 선 = 같은 주제", "점 1개 = 문제 1개 · 호 길이 = 문제 수 · 안→밖 = 난이도", "막대 1개 = 문제 1개 · 높이 = 난이도"];
 
 const clock = new THREE.Clock();
@@ -101,7 +122,7 @@ const MW = [1, 0, 0]; // 이름표·호가 따라가는 보기별 비중
 function setMode(k) {
   mode = k;
   const t = clock.getElapsedTime();
-  cells.forEach((c, i) => { c.from = [...c.w]; c.t0 = t + (i / N) * 0.7; }); // 언어 순서대로 차례로 출발 → 한 바퀴 쓸고 지나가듯
+  cells.forEach((c, i) => { c.from = [...c.w]; c.t0 = t + (k === 2 ? (c.b.x + 20 - c.b.z + 14) / 68 * 0.9 : (i / N) * 0.7); }); // 구·도넛은 언어 순서로, 막대는 앞 왼쪽 모서리에서 대각선 물결로
   for (const b of tabs.children) b.setAttribute("aria-pressed", b.dataset.k == k);
   document.querySelector(".legend").innerHTML = `<span>${LEGEND[k]}</span>` +
     LANGS.map((n, l) => `<span><i style="background:${HEX[l]};border-radius:50%"></i>${n}</span>`).join("");
@@ -127,7 +148,16 @@ const front = z => 0.14 + 0.86 * smooth(-0.3, 0.45, z); // 뒤쪽 반구는 옅�
 const qG = new THREE.Quaternion(), qD = new THREE.Quaternion(), q0 = new THREE.Quaternion(), B = new THREE.Vector3(), scl = new THREE.Vector3(), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4(), eu = new THREE.Euler(), G = new THREE.Vector3(), D = new THREE.Vector3(), v = new THREE.Vector3(), sv = new THREE.Vector3();
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), lray = new THREE.Ray(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), near = new THREE.Vector3();
 const col = new THREE.Color(), WHITE = new THREE.Color("#ffffff"), PICK = new THREE.Color(dark ? "#ffffff" : "#0b1739");
-let slots = [], lastSlot = -9;
+let slots = [], lastSlot = -9, tslots = [], lastT = -9, tLang = 0, flagN = 0, calm = 0;
+function addTopic(t) { // 막대 보기: 언어를 돌아가며 문제 3개 이상인 주제 하나
+  for (let tries = 0; tries < 5; tries++) {
+    const l = tLang++ % 5, cand = [...topics].filter(([k, list]) => cells[list[0]].lang === l && list.length >= 3);
+    if (!cand.length) continue;
+    const [key, list] = cand[Math.floor(Math.random() * cand.length)], el = flags[flagN++ % 2];
+    el.firstChild.innerHTML = `<i style="display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;vertical-align:1px;background:${HEX[l]}"></i><b style="color:${dark ? "#fff" : "#191f28"}">${LANGS[l]} · ${cells[list[0]].topic}</b> · ${list.length}문제`;
+    return tslots.push({ key, list, el, t0: reduce ? t - 1.2 : t });
+  }
+}
 
 function addSlot(t) { // 지금 앞쪽에 있는 주제 하나를 골라 호로 잇기
   const shown = new Set(slots.map(s => s.key));
@@ -155,7 +185,7 @@ function update(t, dt) {
   if (!drag) { vel += (BASE - vel) * Math.min(1, dt * 0.7); spin += vel * dt; }
   qG.setFromEuler(eu.set(0.25, spin, 0)); qD.setFromEuler(eu.set(-0.45, 0.12, -spin * 0.3)); // 구는 위가 살짝 보이게, 도넛은 비스듬히 놓인 접시처럼
   if (!drag) lean += -lean * Math.min(1, dt * 1.5);
-  board.rotation.set(0.66, -0.35 + lean + (reduce ? 0 : Math.sin(t * 0.25) * 0.06), 0); // 위에서 비스듬히 내려다보는 판, 아주 천천히 좌우로
+  board.rotation.set(0.5, -0.35 + lean + (reduce ? 0 : Math.sin(t * 0.25) * 0.06), 0); // 위에서 비스듬히 내려다보는 판, 아주 천천히 좌우로
   board.updateMatrixWorld();
   MW.forEach((x, j) => { MW[j] = reduce ? +(j === mode) : x + ((j === mode) - x) * Math.min(1, dt * 2.2); });
   ndc.set(mx / viz.clientWidth * 2 - 1, 1 - my / viz.clientHeight * 2);
@@ -165,12 +195,19 @@ function update(t, dt) {
   if (!reduce && mode !== 2 && t - lastSlot > 2.4) { lastSlot = t; addSlot(t); }
   hoverId = pick();
   const hot = hoverId >= 0 ? cells[hoverId].key : null, lit = new Map(slots.map(s => [s.key, smooth(0, 1.2, t - s.t0) * (1 - smooth(6, 7.5, t - s.t0))]));
+  calm = reduce ? +(hoverId >= 0) : calm + ((hoverId >= 0) - calm) * Math.min(1, dt * 6); // 마우스를 올린 동안 자동 강조는 물러남
+  tslots = tslots.filter(s => t - s.t0 < 3.2);
+  if (mode === 2 && MW[2] > 0.9 && hoverId < 0 && (reduce ? !tslots.length : t - lastT > 2.6)) { lastT = t; addTopic(t); }
+  for (const s of tslots) s.env = smooth(0, 0.7, t - s.t0) * (1 - smooth(2.4, 3.2, t - s.t0)) * (1 - calm) * MW[2];
+  const tlit = new Map(tslots.map(s => [s.key, s.env])), tmax = Math.max(0, ...tslots.map(s => s.env));
   let shown = 0;
   cells.forEach((c, i) => {
     const p = reduce ? 1 : ease((t - c.t0) / 1.6);
     c.w.forEach((x, j) => { c.w[j] = c.from[j] + ((j === mode) - c.from[j]) * p; });
     let lift = over ? Math.exp(-((c.b.x - near.x) ** 2 + (c.b.z - near.z) ** 2) / 8) * 1.2 : 0; // 마우스 근처 막대가 살짝 솟음
     if (!reduce) lift += (Math.sin(t * 0.9 - c.b.x * 0.2 - c.b.z * 0.14) * 0.5 + 0.5) * 0.25; // 가만히 있어도 지나가는 약한 물결
+    const tg = tlit.get(c.key) || 0;
+    lift += tg * 0.9;
     c.lift = reduce ? lift : c.lift + (lift - c.lift) * Math.min(1, dt * 8);
     const h = c.b.y + c.lift, grow = smooth(0.5, 1, c.w[2]), fade = 1 - smooth(0.6, 1, c.w[2]); // 점이 윗면 자리에 닿을 즈음 막대가 자라고 점은 사라짐
     G.copy(c.g).applyQuaternion(qG); D.copy(c.d).applyQuaternion(qD); B.set(c.b.x, h, c.b.z).applyMatrix4(board.matrix);
@@ -185,13 +222,21 @@ function update(t, dt) {
     size[i] = (6.5 + c.lvl * 2.8) * (1 + c.glow * 0.25) * (i === hoverId ? 1.45 : 1) * (0.4 + 0.6 * fade);
     alpha[i] = Math.min(1, c.a + c.glow * 0.3) * fade;
     bars.setMatrixAt(i, m4.compose(v.set(c.b.x, 0, c.b.z), q0, scl.set(0.86, Math.max(0.001, h * grow), 0.86)));
-    col.copy(COLORS[c.lang]).lerp(WHITE, (dark ? 0.42 - c.lvl * 0.19 : 0.5 - c.lvl * 0.22) + c.glow * 0.25);
+    col.copy(COLORS[c.lang]).lerp(WHITE, (dark ? 0.42 - c.lvl * 0.19 : 0.5 - c.lvl * 0.22) + c.glow * 0.25 + tg * 0.3);
+    col.multiplyScalar((0.74 + 0.26 * smooth(-12, 12, c.b.z)) * (1 - tmax * 0.22 * (1 - tg))); // 뒤쪽 구역은 살짝 어둡게, 강조 중엔 나머지를 조금 낮춤
     if (i === hoverId) col.copy(PICK);
     bars.setColorAt(i, col);
     shown = Math.max(shown, grow);
   });
   for (const k of ["position", "tint", "size", "alpha"]) pgeo.attributes[k].needsUpdate = true;
   bars.visible = shown > 0;
+  plateMat.opacity = MW[2] * (dark ? 0.32 : 0.6); shadowMat.opacity = MW[2] * (dark ? 0.5 : 0.16);
+  flags.forEach(el => { el.style.opacity = 0; });
+  for (const s of tslots) { // 주제 무리 위 가운데
+    v.set(0, -9, 0); let x = 0, z = 0;
+    for (const i of s.list) { x += cells[i].p.x; z += cells[i].p.z; v.y = Math.max(v.y, cells[i].p.y); }
+    place(s.el, v.set(x / s.list.length, v.y, z / s.list.length)); s.el.style.opacity = s.env;
+  }
   bars.instanceMatrix.needsUpdate = bars.instanceColor.needsUpdate = true;
   bars.computeBoundingSphere();
 
@@ -214,12 +259,13 @@ function update(t, dt) {
   ageo.setDrawRange(0, n);
   ageo.attributes.position.needsUpdate = ageo.attributes.color.needsUpdate = true;
 
-  for (const nm of names) {
+  const capped = new Set(tslots.filter(s => s.env > 0.3).map(s => cells[s.list[0]].lang)); // 주제 글이 떠 있는 언어
+  names.forEach((nm, l) => {
     G.copy(nm.g).applyQuaternion(qG); D.copy(nm.d).applyQuaternion(qD); B.copy(nm.b).applyMatrix4(board.matrix);
     place(nm.el, v.copy(G).multiplyScalar(MW[0]).addScaledVector(D, MW[1]).addScaledVector(B, MW[2]));
-    nm.el.classList.toggle("on", MW[0] < 0.5 || G.z > 0.15); // 구에서는 앞쪽 구역만
+    nm.el.classList.toggle("on", (MW[0] < 0.5 || G.z > 0.15) && !(nm.back && capped.has(l))); // 구에서는 앞쪽 구역만. 뒷줄 이름표는 주제 글과 겹쳐서 그동안 숨김(글에 언어 이름이 들어 있음)
     nm.el.classList.toggle("up", (MW[1] > 0.5 && D.y > 0.2) || (MW[2] > 0.5 && nm.back));
-  }
+  });
   if (hoverId >= 0) {
     const c = cells[hoverId];
     tip.innerHTML = `<b>${c.id}</b>${LANGS[c.lang]} · ${c.topic} · ${LEVELS[c.lvl]}`;
