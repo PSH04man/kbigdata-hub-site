@@ -78,14 +78,16 @@ pgeo.setAttribute("tint", new THREE.BufferAttribute(tint, 3));
 pgeo.setAttribute("size", new THREE.BufferAttribute(size, 1));
 pgeo.setAttribute("alpha", new THREE.BufferAttribute(alpha, 1));
 pgeo.setAttribute("ball", new THREE.BufferAttribute(ball, 1));
+const order = new Uint16Array(N).map((_, i) => i), depth = new Float32Array(N); // 그리는 순서: 매 프레임 먼 구슬부터 (반투명 뒤쪽 구슬이 앞 구슬을 가리지 않게)
+pgeo.setIndex(new THREE.BufferAttribute(order, 1));
 const points = new THREE.Points(pgeo, new THREE.ShaderMaterial({
-  uniforms: { px: { value: 1 }, hard: { value: 0 } }, transparent: true, depthWrite: false,
+  uniforms: { px: { value: 1 } }, transparent: true, depthWrite: false,
   vertexShader: `attribute vec3 tint; attribute float size, alpha, ball; uniform float px; varying vec3 vC; varying float vA, vB;
     void main() { vC = tint; vA = alpha; vB = ball; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = size * px / -mv.z; gl_Position = projectionMatrix * mv; }`,
   // 구슬(vB=1)은 원 안에서 구 법선을 만들어 왼쪽 위 빛으로 밝은 면·어두운 면·작은 반사광을 넣음
-  fragmentShader: `varying vec3 vC; varying float vA, vB; uniform float hard;
+  fragmentShader: `varying vec3 vC; varying float vA, vB;
     void main() { vec2 q = (gl_PointCoord - .5) * 2.; float d = length(q);
-      float a = vA * (1. - smoothstep(mix(.55, .9, vB), 1., d)); if (a < mix(.01, .5, vB * hard)) discard; // 도넛(hard=1)은 반투명 가장자리를 남기지 않음(뒤 구슬을 가려 검은 테두리가 됨). 구는 뒤쪽 흐린 구슬이 보여야 해서 그대로
+      float a = vA * (1. - smoothstep(mix(.55, .9, vB), 1., d)); if (a < .01) discard;
       vec3 n = vec3(q.x, -q.y, sqrt(max(0., 1. - d * d))), L = normalize(vec3(-.45, .6, .66));
       float dif = max(dot(n, L), 0.), spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 28.);
       gl_FragColor = vec4(mix(vC, vC * (.68 + .46 * dif) + spec * .5, vB), a); // 어두운 면도 제 색이 남게(가장자리가 검게 죽지 않게)
@@ -264,7 +266,7 @@ function update(t, dt) {
     G.copy(c.g).applyQuaternion(qG); D.copy(c.d).applyQuaternion(qD).add(DOFF); B.set(c.b.x, h, c.b.z).applyMatrix4(board.matrix);
     c.p.copy(G).multiplyScalar(c.w[0]).addScaledVector(D, c.w[1]).addScaledVector(B, c.w[2]);
     c.p.z += Math.sin(Math.PI * pp) * 0.35; // 옮겨 갈 때 앞으로 살짝 나왔다 들어감
-    c.a = front(G.z) * c.w[0] + c.w[1] * smooth(-0.3, 0.12, v.copy(c.n).applyQuaternion(qD).z) + 0.95 * c.w[2]; // 도넛은 뒤쪽을 향한 구슬을 감춤(몸통 없이도 구멍과 관 두께가 읽히게)
+    c.a = front(G.z) * c.w[0] + c.w[1] * (0.14 + 0.86 * smooth(-0.3, 0.12, v.copy(c.n).applyQuaternion(qD).z)) + 0.95 * c.w[2]; // 구와 도넛 모두 뒤쪽 구슬은 옅게 남김
     const g = c.key === hot ? 1 : (lit.get(c.key) || 0) * 0.45 * (1 - MW[2]);
     c.glow = reduce ? g : c.glow + (g - c.glow) * Math.min(1, dt * 6);
     col.copy(COLORS[c.lang]).lerp(WHITE, (dark ? 0.36 - c.lvl * 0.18 : 0.18 - c.lvl * 0.09) + c.glow * 0.4);
@@ -287,7 +289,8 @@ function update(t, dt) {
     shown = Math.max(shown, grow);
   });
   for (const k of ["position", "tint", "size", "alpha", "ball"]) pgeo.attributes[k].needsUpdate = true;
-  points.material.depthWrite = MW[1] > 0.5; points.material.uniforms.hard.value = MW[1]; // 구슬끼리 앞뒤 가림이 맞게
+  const m = world.matrixWorld.elements; cells.forEach((c, i) => { depth[i] = m[2] * c.p.x + m[6] * c.p.y + m[10] * c.p.z; });
+  order.sort((x, y) => depth[x] - depth[y]); pgeo.index.needsUpdate = true; // 먼 것부터 그려 반투명이 맞게 겹침
   bars.visible = shown > 0;
   plateMat.opacity = onBoard * (dark ? 0.32 : 0.6); shadowMat.opacity = onBoard * (dark ? 0.5 : 0.16); // 바닥판은 그 위에 선 상자 양만큼
   flags.forEach(el => { el.style.opacity = 0; });
