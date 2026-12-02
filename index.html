@@ -80,7 +80,7 @@
     <div class="wrap">
       <p class="eyebrow">영상으로 보기</p>
       <h2>사용 영상</h2>
-      <div class="video reveal"><video controls preload="none" playsinline poster="assets/demo-poster.jpg" src="assets/demo.mp4" aria-label="K-BigData Hub 사용 영상"></video></div>
+      <div class="video reveal"><video muted loop playsinline preload="none" poster="assets/demo-poster.jpg" src="assets/demo.mp4" aria-label="K-BigData Hub 사용 영상"></video></div>
       <p class="video-note">영상은 이전 버전 화면이에요. 지금은 '맞혔어요' 대신 자동 채점 결과로 올려요.</p>
     </div>
   </section>
@@ -188,6 +188,13 @@
     requestAnimationFrame(step);
   }), { threshold: 0.5 });
   document.querySelectorAll("[data-count]").forEach(el => count.observe(el));
+  // 사용 영상은 화면에 보일 때만 혼자 반복 재생 (누르면 멈춤/다시 재생). '움직임 줄이기'면 자동 재생 대신 조작 막대
+  const film = document.querySelector(".video video");
+  if (reduce) film.controls = true;
+  else {
+    new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? film.play().catch(() => {}) : film.pause()), { threshold: 0.35 }).observe(film);
+    film.onclick = () => film.paused ? film.play() : film.pause();
+  }
 </script>
 <script type="module" src="hero.js"></script>
 </body>
