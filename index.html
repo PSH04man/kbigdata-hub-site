@@ -80,7 +80,7 @@
     <div class="wrap">
       <p class="eyebrow">영상으로 보기</p>
       <h2>사용 영상</h2>
-      <div class="video reveal"><video muted loop playsinline preload="none" poster="assets/demo-poster.jpg" src="assets/demo.mp4" aria-label="K-BigData Hub 사용 영상"></video></div>
+      <div class="video reveal"><video muted loop playsinline preload="none" poster="assets/demo-poster.jpg" src="assets/demo.mp4" aria-label="K-BigData Hub 사용 영상"></video><span class="pause-flash" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 12 12"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="#fff"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="#fff"/></svg></span></div>
       <p class="video-note">영상은 이전 버전 화면이에요. 지금은 '맞혔어요' 대신 자동 채점 결과로 올려요.</p>
     </div>
   </section>
@@ -154,7 +154,7 @@
       <h2>풀이 기록을<br>내 저장소에 남기세요</h2>
       <div class="actions">
         <a class="btn primary" href="https://chromewebstore.google.com/detail/ifmnjdcbbojifiogejdhfonbidmpolfp" target="_blank" rel="noopener">크롬에 추가</a>
-        <a class="btn ghost" href="download/kbigdata-hub-1.8.0.zip">zip 내려받기 (1.8.0)</a>
+        <a class="btn ghost" href="download/kbigdata-hub-1.8.2.zip">zip 내려받기 (1.8.2)</a>
       </div>
     </div>
   </section>
@@ -196,6 +196,8 @@
     film.onmouseenter = () => film.pause();
     film.onmouseleave = () => film.play().catch(() => {});
     film.onclick = () => film.paused ? film.play() : film.pause();
+    // 멈출 때마다 가운데 아이콘을 0.6초 보여 줌 (클래스를 뺐다 넣어 애니메이션을 다시 시작)
+    film.onpause = () => { const box = film.parentNode; box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); };
   }
 </script>
 <script type="module" src="hero.js"></script>
