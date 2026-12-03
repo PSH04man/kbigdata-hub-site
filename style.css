@@ -140,7 +140,7 @@ details.faq summary::-webkit-details-marker { display: none; }
 details.faq summary::after { content: "+"; color: var(--mute); font-weight: 400; font-size: 24px; line-height: 1; }
 details.faq[open] summary::after { content: "−"; }
 details.faq p { margin: 0 0 22px; color: var(--sub); }
-.faqs { margin-top: 40px; max-width: 760px; }
+.faqs { margin-top: 40px; }
 .ask { max-width: 760px; margin: 28px 0 0; color: var(--sub); font-size: 16px; } /* 자주 묻는 질문 끝: GitHub 이슈 링크 */
 .ask a { margin-left: 6px; color: var(--brand); font-weight: 700; text-decoration: none; } .ask a:hover { text-decoration: underline; }
 .ask span { display: block; margin-top: 4px; color: var(--mute); font-size: 13px; }
@@ -167,7 +167,7 @@ footer .copy { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .card, .btrack i { transition: none; } }
 
 /* 지원하는 문제: 언어별 문제 수 막대 (칸 너비 = 문제 수, 색 = 난이도) */
-.bars { margin-top: 44px; max-width: 760px; }
+.bars { margin-top: 44px; }
 .brow { display: grid; grid-template-columns: 76px 1fr 124px; align-items: center; gap: 16px; margin-top: 10px; }
 .brow b { font-size: 16px; } .brow > span { color: var(--mute); font-size: 14px; }
 .btrack { display: flex; gap: 2px; height: 34px; }
