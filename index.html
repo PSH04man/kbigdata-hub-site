@@ -9,7 +9,7 @@
 <meta property="og:description" content="포털에서 맞힌 코드, 내 GitHub에 쌓여요.">
 <meta property="og:image" content="assets/demo-poster.jpg">
 <link rel="icon" href="assets/icon128.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
@@ -40,15 +40,15 @@
     <div class="wrap">
       <p class="kicker">학과 포털 기초 코딩 450제 · GitHub 연동</p>
       <h1>포털에서 맞힌 코드,<br><em>내 GitHub</em>에 쌓여요</h1>
-      <p class="sub">자동 채점에서 정답이 나오면 풀이 코드와 문제 정보를 내 GitHub 저장소에 커밋합니다. 문제마다 폴더로 정리돼요.</p>
+      <p class="sub">자동 채점에서 정답이 나오면 풀이 코드와 문제 정보를<br>내 GitHub 저장소에 커밋해요. 문제마다 폴더로 정리돼요.</p>
       <div class="actions">
         <a class="btn primary" href="https://chromewebstore.google.com/detail/ifmnjdcbbojifiogejdhfonbidmpolfp" target="_blank" rel="noopener">크롬 웹 스토어에서 설치</a>
         <a class="btn ghost" href="#setup">설치 방법 보기</a>
       </div>
       <p class="note">무료 · 크롬, 웨일, 엣지 · GitHub 계정 필요</p>
       <form class="mine" autocomplete="off">
-        <label for="mine-repo">내 풀이로 불 켜기</label>
-        <div><input id="mine-repo" name="repo" placeholder="아이디/저장소" spellcheck="false"><button type="submit">켜기</button><button type="reset" aria-label="지우기">×</button></div>
+        <label for="mine-repo">내 풀이로 데이터 시각화하기</label>
+        <div><input id="mine-repo" name="repo" placeholder="아이디/저장소" spellcheck="false"><button type="submit">보기</button><button type="reset" aria-label="지우기">×</button></div>
         <p class="mine-msg" aria-live="polite"></p>
       </form>
     </div>
@@ -58,24 +58,24 @@
   <section class="block gray" id="how">
     <div class="wrap">
       <p class="eyebrow">동작 방식</p>
-      <h2>풀이를 따로 정리하지 않아도 돼요</h2>
-      <p class="lead">포털에서 하던 대로 풀기만 하면 돼요. 나머지는 확장이 알아서 해요.</p>
+      <h2>풀기만 하면 정리까지 끝나요</h2>
+      <p class="lead">포털에서 하던 대로 풀기만 하면 돼요. 나머지는 확장 프로그램이 알아서 해요.</p>
 
       <div class="story">
         <div class="step reveal">
-          <div><span class="num">01</span><h3>정답이 나오면<br>올릴지 물어봐요</h3><p>코드 실행 · 자동 채점에서 정답이 나오면 창이 떠요. 파일 이름을 확인하고 올리기만 누르면 돼요.</p></div>
+          <div><span class="num">01</span><h3>정답이 나오면<br>올릴지 물어봐요</h3><p>코드 실행 · 자동 채점에서 정답이 나오면 창이 떠요.<br>파일 이름을 확인하고 올리기만 누르면 돼요.</p></div>
           <div class="visual"><img src="assets/shot-confirm.png" alt="GitHub에 올릴까요? 확인 창" width="420"></div>
         </div>
         <div class="step reveal">
-          <div><span class="num">02</span><h3>문제마다 폴더 하나,<br>코드와 README</h3><p>문제, 난이도, 입출력 예제가 README에 같이 적혀요. 나중에 다시 봐도 무슨 문제였는지 바로 알 수 있어요.</p></div>
+          <div><span class="num">02</span><h3>문제마다 폴더 하나,<br>코드와 README</h3><p>문제, 난이도, 입출력 예제가 README에 같이 적혀요.<br>나중에 다시 봐도 무슨 문제였는지 바로 알 수 있어요.</p></div>
           <div class="visual"><img src="assets/shot-readme.png" alt="GitHub에 올라간 README 예시" width="480"></div>
         </div>
         <div class="step reveal">
-          <div><span class="num">03</span><h3>다시 풀어도<br>헷갈리지 않게</h3><p>같은 코드면 다시 올리지 않아요. 코드를 고쳐서 다시 맞히면 새 파일로 남길지, 덮어쓸지 골라요.</p></div>
+          <div><span class="num">03</span><h3>다시 풀어도 깔끔하게</h3><p>똑같은 코드는 한 번만 올려요.<br>코드를 고쳐 다시 맞히면<br>새 파일로 남길지 덮어쓸지 고를 수 있어요.</p></div>
           <div class="visual"><div class="stack"><img src="assets/shot-same.png" alt="이미 올라가 있어요 알림" width="340"><img src="assets/shot-again.png" alt="새 파일로 추가 또는 덮어쓰기" width="380"></div></div>
         </div>
         <div class="step reveal">
-          <div><span class="num">04</span><h3>SQL은 표로 보기 좋게</h3><p>SQL 문제의 테이블과 결과는 README에서 표로 보여요. 파일은 Query 번호로 올라가요.</p></div>
+          <div><span class="num">04</span><h3>SQL은 표로 보기 좋게</h3><p>SQL 문제의 테이블과 결과는 README에서 표로 보여요.<br>파일은 Query 번호로 올라가요.</p></div>
           <div class="visual"><img src="assets/shot-sql-readme.png" alt="SQL README의 표" width="480"></div>
         </div>
       </div>
@@ -87,7 +87,6 @@
       <p class="eyebrow">영상으로 보기</p>
       <h2>사용 영상</h2>
       <div class="video reveal"><video muted loop playsinline preload="none" poster="assets/demo-poster.jpg" src="assets/demo.mp4" aria-label="K-BigData Hub 사용 영상"></video><span class="pause-flash" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 12 12"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="#fff"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="#fff"/></svg></span></div>
-      <p class="video-note">영상은 이전 버전 화면이에요. 지금은 '맞혔어요' 대신 자동 채점 결과로 올려요.</p>
     </div>
   </section>
 
@@ -95,15 +94,15 @@
     <div class="wrap">
       <p class="eyebrow">처음 한 번만</p>
       <h2>설치하고 두 가지만 넣으면 끝</h2>
-      <p class="lead">GitHub 토큰과 올릴 저장소. 한 번 넣으면 다시 넣을 일이 없어요.</p>
+      <p class="lead">GitHub 토큰과 올릴 저장소만 넣어 두면, 다음부터는 풀기만 하면 돼요.</p>
       <div class="setup">
-        <div class="card reveal"><h3>확장 설치</h3><p>크롬 웹 스토어에서 추가해요. 스토어를 못 쓰면 zip으로도 설치할 수 있어요.</p><a class="more" href="download/install-guide.pdf" target="_blank" rel="noopener">zip 설치 가이드 ›</a></div>
-        <div class="card reveal"><h3>토큰 만들기</h3><p>올릴 저장소 하나만 고르고, Contents 권한을 Read and write로 해요.</p><a class="more" href="https://github.com/settings/personal-access-tokens/new?name=K-BigData+Hub&amp;contents=write" target="_blank" rel="noopener">토큰 만들러 가기 ›</a></div>
-        <div class="card reveal"><h3>확장에 넣기</h3><p>도구 모음의 K-BigData Hub 아이콘을 눌러 토큰과 아이디/저장소를 넣고 저장해요.</p></div>
-        <div class="card reveal"><h3>문제 풀기</h3><p>포털 문제 페이지를 새로고침하고 풀어요. 정답이 나오면 올릴지 물어봐요.</p><a class="more" href="https://portal.k-bigdata.kr/coding.html" target="_blank" rel="noopener">포털 열기 ›</a></div>
+        <div class="card reveal"><h3>확장 설치</h3><p>크롬 웹 스토어에서 추가해요.<br>스토어를 못 쓰면 zip으로도<br>설치할 수 있어요.</p><a class="more" href="download/install-guide.pdf" target="_blank" rel="noopener">zip 설치 가이드 ›</a></div>
+        <div class="card reveal"><h3>토큰 만들기</h3><p>올릴 저장소 하나만 고르고,<br>Contents 권한을<br>Read and write로 해요.</p><a class="more" href="https://github.com/settings/personal-access-tokens/new?name=K-BigData+Hub&amp;contents=write" target="_blank" rel="noopener">토큰 만들러 가기 ›</a></div>
+        <div class="card reveal"><h3>확장에 넣기</h3><p>도구 모음의 K-BigData Hub<br>아이콘을 눌러 토큰과<br>아이디/저장소를 넣고 저장해요.</p></div>
+        <div class="card reveal"><h3>문제 풀기</h3><p>포털 문제 페이지를<br>새로고침하고 풀어요.<br>정답이 나오면 올릴지 물어봐요.</p><a class="more" href="https://portal.k-bigdata.kr/coding.html" target="_blank" rel="noopener">포털 열기 ›</a></div>
       </div>
       <div class="step reveal" style="margin-top:72px">
-        <div><h3>설정 창은 이렇게 생겼어요</h3><p>저장하면 제목 아래에 내 저장소 링크가 생겨요. 스위치는 누르는 즉시 적용돼요.</p></div>
+        <div><h3>설정 창은 이렇게 생겼어요</h3><p>저장하면 제목 아래에서 내 저장소로 바로 갈 수 있어요.<br>켜고 끄면 바로 저장돼요.</p></div>
         <div class="visual"><img src="assets/shot-settings.png" alt="토큰과 저장소를 넣은 설정 창" width="300"></div>
       </div>
     </div>
@@ -119,11 +118,11 @@
         <div class="stat"><b data-count="3" style="--to:3">0</b><span>난이도 단계</span></div>
       </div>
       <div class="bars" role="img" aria-label="언어별 문제 수: Java 100, C 100, Python 100, SQL 100, Ubuntu 50. 난이도는 입문, 기초 응용, 종합 활용 순">
-        <div class="brow"><b>Java</b><div class="btrack"><i class="l0" style="--w:51%">51</i><i class="l1" style="--w:34%">34</i><i class="l2" style="--w:15%">15</i></div><span>100문제 · .java</span></div>
-        <div class="brow"><b>C</b><div class="btrack"><i class="l0" style="--w:48%">48</i><i class="l1" style="--w:37%">37</i><i class="l2" style="--w:15%">15</i></div><span>100문제 · .c</span></div>
-        <div class="brow"><b>Python</b><div class="btrack"><i class="l0" style="--w:51%">51</i><i class="l1" style="--w:34%">34</i><i class="l2" style="--w:15%">15</i></div><span>100문제 · .py</span></div>
-        <div class="brow"><b>SQL</b><div class="btrack"><i class="l0" style="--w:39%">39</i><i class="l1" style="--w:39%">39</i><i class="l2" style="--w:22%">22</i></div><span>100문제 · .sql</span></div>
-        <div class="brow"><b>Ubuntu</b><div class="btrack"><i class="l0" style="--w:15%">15</i><i class="l1" style="--w:25%">25</i><i class="l2" style="--w:10%">10</i></div><span>50문제 · .sh</span></div>
+        <div class="brow"><b>Java</b><div class="btrack"><i class="l0" style="--w:51%">51</i><i class="l1" style="--w:34%">34</i><i class="l2" style="--w:15%">15</i></div></div>
+        <div class="brow"><b>C</b><div class="btrack"><i class="l0" style="--w:48%">48</i><i class="l1" style="--w:37%">37</i><i class="l2" style="--w:15%">15</i></div></div>
+        <div class="brow"><b>Python</b><div class="btrack"><i class="l0" style="--w:51%">51</i><i class="l1" style="--w:34%">34</i><i class="l2" style="--w:15%">15</i></div></div>
+        <div class="brow"><b>SQL</b><div class="btrack"><i class="l0" style="--w:39%">39</i><i class="l1" style="--w:39%">39</i><i class="l2" style="--w:22%">22</i></div></div>
+        <div class="brow"><b>Ubuntu</b><div class="btrack"><i class="l0" style="--w:15%">15</i><i class="l1" style="--w:25%">25</i><i class="l2" style="--w:10%">10</i></div></div>
         <p class="bkey"><span><i class="l0"></i>입문</span><span><i class="l1"></i>기초 응용</span><span><i class="l2"></i>종합 활용</span></p>
       </div>
     </div>
@@ -134,9 +133,9 @@
       <p class="eyebrow">안심하고 쓰세요</p>
       <h2>내 정보는 내 브라우저에만</h2>
       <div class="trust">
-        <div class="card reveal"><h3>토큰은 내 브라우저에만</h3><p>GitHub 말고는 어디에도 보내지 않아요. 확장을 만든 사람도 볼 수 없어요.</p></div>
-        <div class="card reveal"><h3>내가 쓴 코드만</h3><p>정답 코드와 해설은 올리지 않아요. 문제 설명이 싫으면 설정에서 끌 수 있어요.</p></div>
-        <div class="card reveal"><h3>소스가 공개돼 있어요</h3><p>무엇을 하는지 누구나 코드로 확인할 수 있어요. MIT 라이선스예요.</p></div>
+        <div class="card reveal"><h3>토큰은 내 브라우저에만</h3><p>GitHub 말고는 어디에도 보내지 않아요.<br>확장을 만든 사람도 볼 수 없어요.</p></div>
+        <div class="card reveal"><h3>내가 쓴 코드만</h3><p>정답 코드와 해설은 올리지 않아요.<br>문제 설명은 설정에서 끌 수 있어요.</p></div>
+        <div class="card reveal"><h3>소스가 공개돼 있어요</h3><p>누구나 코드로 확인할 수 있어요.<br>MIT 라이선스 오픈소스예요.</p></div>
       </div>
     </div>
   </section>
@@ -148,11 +147,11 @@
       <div class="faqs">
         <details class="faq"><summary>정답이 나와도 아무 창이 안 떠요</summary><p>설치 전에 열어 둔 포털 탭은 확장이 붙어 있지 않아요. 포털 페이지를 새로고침해 주세요.</p></details>
         <details class="faq"><summary>"설정이 필요해요"가 떠요</summary><p>토큰이나 저장소가 비어 있어요. 알림의 '설정 열기'를 누르거나 확장 아이콘을 눌러 둘 다 넣어 주세요.</p></details>
-        <details class="faq"><summary>GitHub 401 · 403 · 404 오류가 나요</summary><p>401은 토큰이 틀렸거나 만료된 거예요. 403은 토큰의 Contents 권한이 Read and write가 아닌 경우, 404는 저장소 이름이 틀렸거나 토큰을 만들 때 그 저장소를 고르지 않은 경우예요.</p></details>
+        <details class="faq"><summary>GitHub 401 · 403 · 404 오류가 나요</summary><p>401: 토큰이 틀렸거나 만료됐어요.<br>403: 토큰의 Contents 권한을 Read and write로 바꿔 주세요.<br>404: 저장소 이름이 맞는지, 토큰을 만들 때 그 저장소를 골랐는지 확인해 주세요.</p></details>
         <details class="faq"><summary>예전에 푼 문제도 올릴 수 있나요?</summary><p>Java·C·Python·SQL은 다시 실행해서 정답이 나오면 올릴지 물어봐요. Ubuntu는 이미 맞힌 문제에 'GitHub에 올리기' 버튼이 생겨요.</p></details>
         <details class="faq"><summary>실습실 같은 공용 PC에서 써도 되나요?</summary><p>쓸 수 있어요. 다 쓴 뒤에는 설정에서 토큰과 저장소 칸을 둘 다 비우고 저장하거나, 확장을 삭제해 주세요.</p></details>
       </div>
-      <p class="ask">여기 없는 문제는 <a href="https://github.com/PSH04man/kbigdata-hub/issues" target="_blank" rel="noopener">GitHub 이슈로 물어보기 ›</a><span>이슈는 누구나 볼 수 있어요. GitHub 토큰은 적지 마세요.</span></p>
+      <p class="ask">더 궁금한 점은 <a href="https://github.com/PSH04man/kbigdata-hub/issues" target="_blank" rel="noopener">GitHub 이슈로 물어보기 ›</a> <a href="mailto:bagseonghuyn0505@gmail.com">이메일로 보내기 ›</a><span>이슈는 누구나 볼 수 있어요. GitHub 토큰은 적지 마세요.</span></p>
     </div>
   </section>
 

@@ -114,7 +114,6 @@ h2 { margin: 0; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.3; letter-sp
 .pause-flash { position: absolute; top: 50%; left: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; background: rgba(11,23,57,.72); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
 .video.flash .pause-flash { animation: pause-flash .6s ease-out; }
 @keyframes pause-flash { 0% { opacity: 0; transform: scale(.85); } 20% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; } }
-.video-note { margin-top: 12px; color: var(--mute); font-size: 14px; }
 
 /* 처음 한 번만 */
 .setup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 56px; counter-reset: s; }
@@ -139,7 +138,13 @@ details.faq summary { list-style: none; cursor: pointer; padding: 22px 0; font-s
 details.faq summary::-webkit-details-marker { display: none; }
 details.faq summary::after { content: "+"; color: var(--mute); font-weight: 400; font-size: 24px; line-height: 1; }
 details.faq[open] summary::after { content: "−"; }
-details.faq p { margin: 0 0 22px; color: var(--sub); }
+details.faq p { margin: 0; padding-bottom: 22px; color: var(--sub); } /* 아래 간격은 padding: margin 이면 펼침이 끝날 때 22px 가 뚝 늘어남 */
+/* 열고 닫을 때 높이가 부드럽게 변함. 안 되는 브라우저는 바로 열림 */
+@media (prefers-reduced-motion: no-preference) {
+  details.faq { interpolate-size: allow-keywords; }
+  details.faq::details-content { block-size: 0; overflow: clip; transition: block-size .35s cubic-bezier(.2,.8,.2,1), content-visibility .35s allow-discrete; }
+  details.faq[open]::details-content { block-size: auto; }
+}
 .faqs { margin-top: 40px; }
 .ask { max-width: 760px; margin: 28px 0 0; color: var(--sub); font-size: 16px; } /* 자주 묻는 질문 끝: GitHub 이슈 링크 */
 .ask a { margin-left: 6px; color: var(--brand); font-weight: 700; text-decoration: none; } .ask a:hover { text-decoration: underline; }
@@ -168,8 +173,8 @@ footer .copy { margin-left: auto; }
 
 /* 지원하는 문제: 언어별 문제 수 막대 (칸 너비 = 문제 수, 색 = 난이도) */
 .bars { margin-top: 44px; }
-.brow { display: grid; grid-template-columns: 76px 1fr 124px; align-items: center; gap: 16px; margin-top: 10px; }
-.brow b { font-size: 16px; } .brow > span { color: var(--mute); font-size: 14px; }
+.brow { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 16px; margin-top: 10px; }
+.brow b { font-size: 16px; }
 .btrack { display: flex; gap: 2px; height: 34px; }
 .btrack i { width: 0; overflow: hidden; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
 .btrack i:first-child { border-radius: 6px 0 0 6px; } .btrack i:last-child { border-radius: 0 6px 6px 0; }
@@ -192,7 +197,7 @@ footer .copy { margin-left: auto; }
     .reveal { transition: none; animation: rise linear both; animation-timeline: view(); animation-range: entry 5% cover 28%; }
     @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(.97); } to { opacity: 1; transform: none; } }
     /* 언어별 막대: 줄마다 화면에 들어오는 만큼 자람 → 위 줄부터 차례로 */
-    .btrack i { transition: none; animation: grow linear both; animation-timeline: view(); animation-range: entry 30% cover 42%; }
+    .btrack i { transition: none; animation: grow linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
     @keyframes grow { from { width: 0; } to { width: var(--w); } }
   }
 }
@@ -245,4 +250,4 @@ footer .copy { margin-left: auto; }
 @media (max-width: 860px) { ::view-transition-old(legend-text), ::view-transition-new(legend-text) { object-position: center; } }
 .bkey { display: flex; gap: 18px; margin: 16px 0 0 92px; color: var(--sub); font-size: 13px; }
 .bkey i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
-@media (max-width: 600px) { .brow { grid-template-columns: 62px 1fr; } .brow > span { display: none; } .bkey { margin-left: 0; flex-wrap: wrap; } }
+@media (max-width: 600px) { .brow { grid-template-columns: 62px 1fr; } .bkey { margin-left: 0; flex-wrap: wrap; } }
