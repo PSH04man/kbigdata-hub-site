@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>왜 지우셨나요? · K-BigData Hub</title>
+<link rel="icon" href="assets/icon128.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  :root { color-scheme: light dark; --box: #fff; --pick: #eef3fc; --accent: var(--brand); --err: #d22030; }
+  @media (prefers-color-scheme: dark) { /* 컴퓨터가 어두운 모드면 저절로 */
+    :root { --bg: #11151d; --text: #eef1f5; --sub: #b3bcc8; --mute: #8f9aa8; --line: #323a47; --box: #1b212c; --pick: #1c2c4a; --accent: #8db4ff; --err: #ff8a8f; }
+    .brand img { box-shadow: 0 0 0 1px var(--line); }
+    .btn.primary { background: #3468c9; } .btn.primary:hover { background: #2b5ab2; }
+  }
+  [hidden] { display: none !important; }
+  main { min-height: 100vh; display: grid; place-items: center; padding: 40px 20px; }
+  .bye { width: min(480px, 100%); }
+  .bye .brand { font-size: 15px; color: var(--sub); margin-bottom: 28px; }
+  h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.3; letter-spacing: -.8px; }
+  .lead { margin: 0 0 28px; color: var(--sub); }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 14px 20px; border-radius: 16px; background: var(--box); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; cursor: pointer; transition: box-shadow .15s, background .15s; }
+  .opt:hover { box-shadow: inset 0 0 0 1px var(--mute); }
+  .opt input { position: absolute; opacity: 0; }
+  .opt svg { flex: none; color: var(--line); transition: color .15s; }
+  .opt:has(:checked) { background: var(--pick); box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); }
+  .opt:has(:checked) svg { color: var(--accent); }
+  .opt:has(:focus-visible) { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .more { margin-top: 24px; }
+  .more label { display: block; margin-bottom: 8px; font-weight: 700; }
+  .more label span { color: var(--sub); font-weight: 500; }
+  textarea { display: block; width: 100%; min-height: 88px; padding: 16px 20px; border: 0; border-radius: 16px; background: var(--box); box-shadow: inset 0 0 0 1px var(--line); font: inherit; color: inherit; resize: vertical; }
+  textarea:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--accent); }
+  .btn { width: 100%; margin-top: 24px; border: 0; font-family: inherit; cursor: pointer; }
+  .btn.primary:disabled { background: var(--line); color: var(--mute); cursor: default; transform: none; }
+  .note { margin: 16px 0 0; text-align: center; color: var(--sub); font-size: 14px; }
+  .err { margin: 16px 0 0; color: var(--err); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bye">
+    <div class="brand"><img src="assets/icon128.png" alt="">K-BigData Hub</div>
+
+    <form id="ask">
+      <h1>왜 지우셨나요?</h1>
+      <p class="lead">하나만 골라 주시면 그 부분부터 고칠게요.</p>
+      <fieldset id="opts" aria-label="지운 이유"></fieldset>
+      <div class="more" id="more" hidden>
+        <label for="text"><b id="q"></b> <span>안 써도 돼요</span></label>
+        <textarea id="text" maxlength="500"></textarea>
+      </div>
+      <button class="btn primary" id="send" disabled>보내기</button>
+      <p class="err" id="err" role="alert" hidden>보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>
+      <p class="note">이름과 이메일은 받지 않아요.</p>
+    </form>
+
+    <div id="done" tabindex="-1" hidden>
+      <h1>고마워요, 잘 받았어요</h1>
+      <p class="lead">이 탭은 닫아도 돼요.</p>
+    </div>
+  </div>
+</main>
+<script>
+// 답은 구글 폼으로 보냄. 폼의 질문이나 보기 글자를 바꾸면 여기도 똑같이 바꿔야 함
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeqHp6gAHxSGZH6L1IQj9XsIURrY9OkRVT8y02FbTkNwzgPCw/formResponse";
+const REASON = "entry.19614208", TEXT = "entry.1654890820", OTHER = "__other_option__";
+const OPTIONS = [ // [폼의 보기 글자, 고르면 나오는 질문]
+  ["깃허브 연결이 어려웠어요", "어느 단계에서 막혔나요?"],
+  ["답이 안 올라가거나 오류가 났어요", "어떤 문제에서 그랬나요?"],
+  ["내 코드가 공개될까 봐 걱정됐어요", "무엇이 걱정됐나요?"],
+  ["이제 문제를 안 풀어요", "아쉬웠던 점이 있나요?"],
+  ["잠깐 지웠다가 다시 깔 거예요", "왜 다시 까시나요?"],
+  [OTHER, "어떤 이유였나요?", "다른 이유가 있어요"],
+];
+const $ = id => document.getElementById(id);
+for (const [value, question, label = value] of OPTIONS) {
+  const row = document.createElement("label");
+  row.className = "opt";
+  row.innerHTML = `<span></span><input type="radio" name="reason" required><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+  row.querySelector("span").textContent = label;
+  const input = row.querySelector("input");
+  input.value = value;
+  input.onchange = () => { $("q").textContent = question; $("more").hidden = false; $("send").disabled = false; };
+  if (value === OTHER) input.onclick = e => { if (e.detail) setTimeout(() => $("text").focus()); }; // 마우스·손가락으로 고르면 바로 적게 (키보드로 옮겨 다닐 때는 그대로)
+  $("opts").append(row);
+}
+$("ask").onsubmit = async e => {
+  e.preventDefault();
+  const reason = new FormData($("ask")).get("reason"), text = $("text").value.trim();
+  const body = new URLSearchParams({ [REASON]: reason });
+  if (reason === OTHER) body.set(`${REASON}.other_option_response`, text || "적지 않음");
+  else if (text) body.set(TEXT, text);
+  $("send").disabled = true; $("err").hidden = true;
+  try {
+    await fetch(FORM, { method: "POST", mode: "no-cors", body }); // 구글이 결과를 안 알려 줘서 연결 실패만 잡힘
+    $("ask").hidden = true; $("done").hidden = false; $("done").focus();
+  } catch { $("err").hidden = false; $("send").disabled = false; }
+};
+</script>
+</body>
+</html>
