@@ -7,6 +7,7 @@
 <title>왜 지우셨나요? · K-BigData Hub</title>
 <link rel="icon" href="assets/icon128.png">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
   :root { color-scheme: light dark; --box: #fff; --pick: #eef3fc; --accent: var(--brand); --err: #d22030; }
   @media (prefers-color-scheme: dark) { /* 컴퓨터가 어두운 모드면 저절로 */
@@ -16,7 +17,8 @@
   }
   [hidden] { display: none !important; }
   main { min-height: 100vh; display: grid; place-items: center; padding: 40px 20px; }
-  .bye { width: min(480px, 100%); }
+  .bye { width: min(480px, 100%); transition: opacity .45s ease, transform .45s ease; }
+  .bye.leave { opacity: 0; transform: translateY(14px) scale(.98); pointer-events: none; }
   .bye .brand { font-size: 15px; color: var(--sub); margin-bottom: 28px; }
   h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.3; letter-spacing: -.8px; }
   .lead { margin: 0 0 28px; color: var(--sub); }
@@ -37,11 +39,59 @@
   .btn.primary:disabled { background: var(--line); color: var(--mute); cursor: default; transform: none; }
   .note { margin: 16px 0 0; text-align: center; color: var(--sub); font-size: 14px; }
   .err { margin: 16px 0 0; color: var(--err); font-size: 15px; }
+
+  /* 밤하늘 실제 15개 별자리 커튼콜 (6문제 이상 + 마무리 사유일 때만 표시) */
+  .sky { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #0b1739; color: #f4f7fc; opacity: 0; transition: opacity .75s ease; }
+  .sky.on { opacity: 1; }
+  .sky::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 92% 85% at 50% 42%, transparent 52%, rgba(2,5,14,.58) 100%); }
+  .sky::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 3; pointer-events: none; background: linear-gradient(180deg, rgba(5,9,22,0) 0%, rgba(5,9,22,.82) 100%); opacity: 0; transition: opacity .9s ease; }
+  .sky.tilted::after { opacity: 1; }
+  .sky-gl { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity 1.1s ease; }
+  .sky-gl canvas { display: block; width: 100%; height: 100%; }
+  .sky-labels { position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: opacity 1.1s ease; }
+  .c-label { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-size: 10px; font-weight: 600; letter-spacing: .3px; color: rgba(196,215,246,.72); text-shadow: 0 1px 10px rgba(2,5,14,.98); white-space: nowrap; opacity: 0; transition: opacity .9s ease; }
+  .c-label.show { opacity: 1; }
+  .c-label i { width: 4.5px; height: 4.5px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: 1px; }
+  /* 처음 켠 별 · 가장 깊은 별 표식 + 1회 잔잔한 파동 고리 */
+  .s-pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -135%); font-size: 11px; font-weight: 600; color: rgba(235,244,255,.86); text-shadow: 0 1px 12px rgba(2,5,14,.98); white-space: nowrap; opacity: 0; transition: opacity .8s ease; }
+  .s-pin.show { opacity: 1; }
+  .s-pin::before { content: ""; position: absolute; left: 50%; top: 135%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 1px solid rgba(132,221,250,.75); opacity: 0; }
+  .s-pin.show::before { animation: pinRipple 1.6s cubic-bezier(.15,.7,.2,1) 1 forwards; }
+  .s-pin code { font-family: ui-monospace, Consolas, monospace; font-size: 10px; color: #84ddfa; margin-left: 4px; }
+  @keyframes pinRipple { 0% { opacity: .9; transform: scale(.7); } 100% { opacity: 0; transform: scale(4.2); } }
+
+  .sky-fg { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 36px 24px 48px; text-align: center; pointer-events: none; transition: opacity 1s ease, transform 1s ease; }
+  .sky.text-out .sky-fg { opacity: 0; transform: translateY(-6px); }
+  .sky.dimming .sky-gl, .sky.dimming .sky-labels, .sky.dimming .sky-fg { opacity: 0; }
+  .dot { width: 6.5px; height: 6.5px; border-radius: 50%; display: inline-block; flex: none; }
+  .sub-slot { min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; transition: opacity .5s ease, transform .5s ease; }
+  .sub-slot.out { opacity: 0; transform: translateY(10px); }
+  .sub-meta { display: inline-flex; align-items: center; gap: 7px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 600; color: #9eb9e6; letter-spacing: .7px; animation: skySub .3s cubic-bezier(.2,.8,.2,1) both; }
+  .sub-topic { margin: 0; font-size: clamp(20px, 4vw, 24px); font-weight: 700; letter-spacing: -.6px; color: #f7faff; text-shadow: 0 2px 20px rgba(4,9,24,.9); animation: skySub .32s cubic-bezier(.2,.8,.2,1) both; }
+  .sub-cnt { font-size: 12.5px; color: #849dc7; font-variant-numeric: tabular-nums; }
+  .sub-cnt b { color: #72defc; }
+
+  .fw-band { width: min(540px, 100%); padding: 8px 12px 4px; }
+  .fw-period { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #84ddfa; letter-spacing: .3px; text-shadow: 0 2px 18px rgba(2,5,14,.95); animation: skyWord .85s cubic-bezier(.18,.78,.22,1) both; }
+  .fw-head { margin: 0 0 11px; font-size: clamp(21px, 4.5vw, 26px); font-weight: 700; line-height: 1.42; letter-spacing: -.8px; color: #fff; text-shadow: 0 4px 32px rgba(2,5,14,.98); animation: skyWord .95s .15s cubic-bezier(.18,.78,.22,1) both; }
+  .fw-head em { font-style: normal; color: #9bceff; }
+  .fw-body { margin: 0 0 15px; font-size: 14.5px; line-height: 1.68; color: #c3d2e8; text-shadow: 0 2px 20px rgba(2,5,14,.98); animation: skyWord 1s .38s cubic-bezier(.18,.78,.22,1) both; }
+  .fw-langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px; font-size: 12.5px; font-weight: 600; color: #9ab0d4; animation: skyWord 1s .52s cubic-bezier(.18,.78,.22,1) both; }
+  .fw-langs span { display: inline-flex; align-items: center; gap: 5px; }
+  .fw-close-note { margin: 14px 0 0; font-size: 13px; color: #8ea6cc; }
+  .sky-ctrl { position: fixed; bottom: 18px; right: 20px; z-index: 24; display: flex; align-items: center; gap: 6px; }
+  .sky-ctrl button { border: 0; background: none; font: inherit; font-size: 13px; color: #8296b8; cursor: pointer; padding: 6px 10px; border-radius: 8px; }
+  .sky-ctrl button:hover { color: #eef4ff; text-decoration: underline; }
+  .sky-ctrl button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .sky-prog { position: fixed; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.1); z-index: 24; }
+  .sky-prog i { display: block; height: 100%; width: 0%; background: #4cd4f5; }
+  @keyframes skySub { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes skyWord { from { opacity: 0; transform: translateY(14px); filter: blur(5px); } to { opacity: 1; transform: none; filter: blur(0); } }
 </style>
 </head>
 <body>
 <main>
-  <div class="bye">
+  <div class="bye" id="bye">
     <div class="brand"><img src="assets/icon128.png" alt="">K-BigData Hub</div>
 
     <form id="ask">
@@ -58,24 +108,115 @@
     </form>
 
     <div id="done" tabindex="-1" hidden>
-      <h1>고마워요, 잘 받았어요</h1>
-      <p class="lead">이 탭은 닫아도 돼요.</p>
+      <h1 id="doneTitle">고마워요, 잘 받았어요</h1>
+      <p class="lead" id="doneNote">잠시 뒤 이 탭이 닫혀요.</p>
     </div>
   </div>
 </main>
+
+<section class="sky" id="sky" tabindex="-1" aria-live="polite" hidden>
+  <div class="sky-gl" id="skyGl" aria-hidden="true"></div>
+  <div class="sky-labels" id="skyLabels" aria-hidden="true"></div>
+  <div class="sky-fg" id="skyFg"></div>
+  <div class="sky-ctrl" id="skyCtrl">
+    <button id="skyHold" type="button">잠시 멈춤</button>
+    <button id="skySkip" type="button">바로 닫기</button>
+  </div>
+  <div class="sky-prog"><i id="skyProg"></i></div>
+</section>
+
 <script>
 // 답은 구글 폼으로 보냄. 폼의 질문이나 보기 글자를 바꾸면 여기도 똑같이 바꿔야 함
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeqHp6gAHxSGZH6L1IQj9XsIURrY9OkRVT8y02FbTkNwzgPCw/formResponse";
 const REASON = "entry.19614208", TEXT = "entry.1654890820", OTHER = "__other_option__";
-const OPTIONS = [ // [폼의 보기 글자, 고르면 나오는 질문]
-  ["깃허브 연결이 어려웠어요", "어느 단계에서 막혔나요?"],
-  ["답이 안 올라가거나 오류가 났어요", "어떤 문제에서 그랬나요?"],
-  ["내 코드가 공개될까 봐 걱정됐어요", "무엇이 걱정됐나요?"],
-  ["이제 문제를 안 풀어요", "아쉬웠던 점이 있나요?"],
-  ["잠깐 지웠다가 다시 깔 거예요", "왜 다시 까시나요?"],
-  [OTHER, "어떤 이유였나요?", "다른 이유가 있어요"],
+const OPTIONS = [ // [폼의 보기 글자, 고르면 나오는 질문, 화면 글자, 마무리 연출 대상 여부]
+  ["깃허브 연결이 어려웠어요", "어느 단계에서 막혔나요?", undefined, false],
+  ["답이 안 올라가거나 오류가 났어요", "어떤 문제에서 그랬나요?", undefined, false],
+  ["내 코드가 공개될까 봐 걱정됐어요", "무엇이 걱정됐나요?", undefined, false],
+  ["이제 문제를 안 풀어요", "아쉬웠던 점이 있나요?", undefined, true],
+  ["잠깐 지웠다가 다시 깔 거예요", "왜 다시 까시나요?", undefined, true],
+  [OTHER, "어떤 이유였나요?", "다른 이유가 있어요", true],
 ];
+const WARM_SET = new Set(OPTIONS.filter(o => o[3]).map(o => o[0]));
+const LANGS = ["Java", "C", "Python", "SQL", "Ubuntu"];
+const LEVELS = ["입문", "기초 응용", "심화"];
+const HEX = ["#4d7cfe", "#9a6bff", "#19c3a6", "#ffb020", "#ff6a8b"];
+const BIT_RANGES = { JAVA: [0, 100], C: [100, 100], PY: [200, 100], SQL: [300, 100], LINUX: [400, 50] };
 const $ = id => document.getElementById(id);
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// 5개 언어 × 3난이도 = 실제 밤하늘 15개 별자리 천구도 좌표 (상단 아치에 3단 배치)
+const ATLAS = [
+  [ // Java (0)
+    { name: "북두칠성", center: [-4.55, 4.15, -3.1], labelOffset: [0, -0.62, 0], stars: [[-0.86,0.12,0.1],[-0.50,0.28,0.04],[-0.15,0.20,0],[0.18,0.08,-0.04],[0.28,-0.26,0.06],[0.74,-0.24,0.08],[0.78,0.20,-0.06]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]], bright: [0,6] },
+    { name: "사자자리", center: [-4.45, 2.75, -2.7], labelOffset: [0, -0.58, 0], stars: [[-0.74,0.16,0.04],[-0.52,0.38,-0.04],[-0.26,0.26,0.02],[-0.38,0.02,0.06],[-0.24,-0.26,0.08],[0.36,-0.16,0.02],[0.30,0.14,-0.04],[0.82,-0.10,-0.08]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3],[5,7],[6,7]], bright: [4,7] },
+    { name: "용자리", center: [-3.95, 5.42, -3.5], labelOffset: [0, -0.54, 0], stars: [[-0.82,-0.12,0.08],[-0.44,0.10,0.02],[-0.06,-0.04,-0.04],[0.28,0.18,0.04],[0.56,0.06,0.02],[0.78,0.22,-0.06],[0.86,-0.02,-0.04],[0.64,-0.16,0.06]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,4]], bright: [5] }
+  ],
+  [ // C (1)
+    { name: "카시오페이아", center: [-1.85, 5.48, -3.6], labelOffset: [0, -0.50, 0], stars: [[-0.72,0.20,0.04],[-0.36,-0.20,-0.06],[0.02,0.08,0.05],[0.38,-0.18,0.02],[0.72,0.24,-0.05]], edges: [[0,1],[1,2],[2,3],[3,4]], bright: [1,2] },
+    { name: "페르세우스", center: [-2.30, 4.18, -3.1], labelOffset: [0, -0.68, 0], stars: [[-0.12,0.48,-0.05],[0.02,0.16,0.04],[0.14,-0.18,0.06],[0.42,-0.46,0.02],[-0.34,0.02,0.06],[-0.56,-0.32,0.08],[0.46,0.24,-0.06]], edges: [[0,1],[1,2],[2,3],[1,4],[4,5],[1,6]], bright: [1] },
+    { name: "안드로메다", center: [-2.25, 2.88, -2.8], labelOffset: [0, -0.54, 0], stars: [[-0.72,-0.18,0.06],[-0.26,-0.02,0.02],[0.22,0.14,-0.04],[0.72,0.26,-0.06],[-0.16,0.28,-0.04],[0.30,0.40,-0.08]], edges: [[0,1],[1,2],[2,3],[1,4],[4,5]], bright: [0,3] }
+  ],
+  [ // Python (2)
+    { name: "오리온자리", center: [0.05, 4.22, -3.0], labelOffset: [0, -0.84, 0], stars: [[-0.40,0.62,0.05],[0.38,0.52,-0.06],[-0.16,0.04,0.03],[0.02,0.08,0],[0.20,0.12,-0.03],[-0.30,-0.56,0.06],[0.42,-0.50,-0.04]], edges: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6]], bright: [0,6] },
+    { name: "쌍둥이자리", center: [-0.05, 2.86, -2.9], labelOffset: [0, -0.56, 0], stars: [[-0.32,0.42,-0.04],[0.26,0.46,0.04],[-0.38,0.02,0.02],[0.22,0.04,0.06],[-0.46,-0.38,0.06],[0.18,-0.36,-0.04],[0.52,-0.20,-0.06]], edges: [[0,1],[0,2],[2,4],[1,3],[3,5],[3,6]], bright: [0,1] },
+    { name: "큰개자리", center: [2.25, 2.84, -2.8], labelOffset: [0, -0.58, 0], stars: [[-0.12,0.34,0.08],[-0.46,0.20,0.04],[0.28,0.42,-0.04],[0.04,-0.02,0.04],[0.44,-0.28,-0.06],[0.10,-0.42,0.06],[-0.36,-0.32,0.08]], edges: [[0,1],[0,2],[0,3],[3,4],[3,5],[5,6],[3,6]], bright: [0] }
+  ],
+  [ // SQL (3) — 여름철 대삼각형
+    { name: "백조자리", center: [2.32, 4.24, -3.1], labelOffset: [0, -0.74, 0], stars: [[0.04,0.62,-0.05],[0,0.12,0.04],[-0.06,-0.52,0.06],[-0.62,0.20,0.02],[0.60,0.04,-0.04],[0.86,-0.14,-0.08]], edges: [[0,1],[1,2],[3,1],[1,4],[4,5]], bright: [0] },
+    { name: "거문고자리", center: [2.05, 5.48, -3.6], labelOffset: [0, -0.52, 0], stars: [[-0.36,0.28,0.08],[-0.06,0.14,0.02],[0.30,0.18,-0.04],[0.22,-0.22,0.04],[-0.16,-0.26,0.06]], edges: [[0,1],[1,2],[2,3],[3,4],[4,1]], bright: [0] },
+    { name: "독수리자리", center: [4.45, 2.78, -2.7], labelOffset: [0, -0.58, 0], stars: [[0.04,0.42,-0.04],[0.02,0.14,0.08],[-0.04,-0.26,0.04],[-0.64,0.12,0.02],[0.62,0.08,-0.06],[0.42,-0.36,-0.04],[-0.40,-0.36,0.06]], edges: [[0,1],[1,2],[3,1],[1,4],[2,5],[2,6]], bright: [1] }
+  ],
+  [ // Ubuntu (4)
+    { name: "작은곰자리", center: [4.10, 5.36, -3.5], labelOffset: [0, -0.52, 0], stars: [[0.72,0.34,-0.04],[0.36,0.26,0.04],[0.04,0.12,0.05],[-0.22,0.02,0],[-0.64,0.14,-0.05],[-0.70,-0.22,0.06],[-0.26,-0.26,0.04]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]], bright: [0] },
+    { name: "페가수스", center: [4.62, 4.08, -3.1], labelOffset: [0, -0.66, 0], stars: [[-0.36,0.36,0.04],[0.36,0.32,-0.04],[0.32,-0.34,0.04],[-0.38,-0.30,0.06],[-0.76,0.48,-0.04],[0.72,-0.46,-0.06]], edges: [[0,1],[1,2],[2,3],[3,0],[0,4],[2,5]], bright: [0,1] },
+    { name: "북쪽왕관", center: [0.10, 5.56, -3.6], labelOffset: [0, -0.46, 0], stars: [[-0.64,0.18,-0.04],[-0.42,-0.08,0.02],[-0.16,-0.22,0.06],[0.12,-0.22,0.08],[0.40,-0.10,0.04],[0.62,0.16,-0.04]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5]], bright: [3] }
+  ]
+];
+
+function problemBit(id) {
+  const m = String(id || "").toUpperCase().match(/^([A-Z]+)-(\d+)$/);
+  if (!m) return -1;
+  const r = BIT_RANGES[m[1]], n = +m[2];
+  return r && n >= 1 && n <= r[1] ? r[0] + n - 1 : -1;
+}
+
+// 확장이 '#' 뒤에 붙여 둔 푼 문제 비트맵·날짜를 읽고, 공용 PC 흔적을 줄이려 주소창에서 바로 지움
+function readHashRecord() {
+  const raw = location.hash.replace(/^#/, "");
+  if (!raw) return null;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  try {
+    const p = new URLSearchParams(raw);
+    if (p.get("v") !== "1") return null;
+    const b64 = (p.get("b") || "").replace(/-/g, "+").replace(/_/g, "/");
+    if (!b64) return null;
+    const bin = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
+    if (bin.length !== 57) return null;
+    const bits = [];
+    for (let i = 0; i < 450; i++) if (bin.charCodeAt(i >> 3) & (1 << (i & 7))) bits.push(i);
+    if (!bits.length) return null;
+    const firstDate = /^\d{8}$/.test(p.get("f") || "") ? p.get("f") : "";
+    const lastDate = /^\d{8}$/.test(p.get("l") || "") ? p.get("l") : "";
+    const a = p.has("a") ? Number(p.get("a")) : -1;
+    const firstBit = Number.isInteger(a) && a >= 0 && a < 450 ? a : bits[0];
+    return { bits, firstDate, lastDate, firstBit };
+  } catch { return null; }
+}
+
+// 설문·전송은 순수 인라인으로 두고, 6문제 이상일 때만 사용자가 설문을 고르는 동안 Three.js를 백그라운드로 미리 로드
+const MEM = readHashRecord();
+let problemsPromise = null, threeBundlePromise = null;
+if (MEM && MEM.bits.length >= 6) {
+  problemsPromise = fetch("assets/problems.json").then(r => r.ok ? r.json() : null).catch(() => null);
+  threeBundlePromise = Promise.all([
+    import("three"),
+    import("three/addons/postprocessing/EffectComposer.js"),
+    import("three/addons/postprocessing/RenderPass.js"),
+    import("three/addons/postprocessing/UnrealBloomPass.js"),
+  ]).catch(() => null);
+}
+
 for (const [value, question, label = value] of OPTIONS) {
   const row = document.createElement("label");
   row.className = "opt";
@@ -84,9 +225,748 @@ for (const [value, question, label = value] of OPTIONS) {
   const input = row.querySelector("input");
   input.value = value;
   input.onchange = () => { $("q").textContent = question; $("more").hidden = false; $("send").disabled = false; };
-  if (value === OTHER) input.onclick = e => { if (e.detail) setTimeout(() => $("text").focus()); }; // 마우스·손가락으로 고르면 바로 적게 (키보드로 옮겨 다닐 때는 그대로)
+  if (value === OTHER) input.onclick = e => { if (e.detail) setTimeout(() => $("text").focus()); };
   $("opts").append(row);
 }
+
+function tryClose(onBlocked) {
+  window.close();
+  setTimeout(() => { if (onBlocked) onBlocked(); }, 180);
+}
+
+function showShortDone(isFriction) {
+  $("ask").hidden = true;
+  $("doneTitle").textContent = isFriction ? "고마워요, 알려 주신 부분부터 고칠게요" : "고마워요, 잘 받았어요";
+  $("doneNote").textContent = "잠시 뒤 이 탭이 닫혀요.";
+  $("done").hidden = false;
+  $("done").focus();
+  setTimeout(() => tryClose(() => { $("doneNote").textContent = "이 탭은 닫아도 돼요."; }), 2000);
+}
+
+function fmtDate(s) { return `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}`; }
+function periodText(mem, count) {
+  const { firstDate: f, lastDate: l } = mem;
+  if (f && l) {
+    if (f === l) return `${fmtDate(l)} · ${count}문제`;
+    const d1 = new Date(+f.slice(0, 4), +f.slice(4, 6) - 1, +f.slice(6, 8));
+    const d2 = new Date(+l.slice(0, 4), +l.slice(4, 6) - 1, +l.slice(6, 8));
+    const days = Math.round((d2 - d1) / 86400000) + 1;
+    if (days >= 2) return `${fmtDate(f)}부터 ${days}일 · ${count}문제`;
+    return `${fmtDate(l)} · ${count}문제`;
+  }
+  return `총 ${count}문제`;
+}
+
+function buildStory(mem, list) {
+  // hero.js 와 같은 순서(언어 → 난이도 → 번호)로 정렬해 450개 구슬 구를 똑같이 구성
+  const all = list.map(row => ({ bit: problemBit(row[0]), id: row[0], lang: row[1], level: row[2], topic: row[3] }))
+    .filter(x => x.bit >= 0)
+    .sort((a, b) => a.lang - b.lang || a.level - b.level || (a.id < b.id ? -1 : 1));
+  const byBit = new Map(all.map(x => [x.bit, x]));
+  const solvedSet = new Set(mem.bits);
+  const solved = mem.bits.map(b => byBit.get(b)).filter(Boolean);
+  if (solved.length < 6) return null;
+
+  const counts = [0, 0, 0, 0, 0];
+  const basicTopics = new Set(all.filter(x => x.level === 0).map(x => x.topic));
+  for (const item of solved) counts[item.lang]++;
+
+  const first = solvedSet.has(mem.firstBit) && byBit.has(mem.firstBit)
+    ? byBit.get(mem.firstBit)
+    : [...solved].sort((a, b) => a.level - b.level || a.bit - b.bit)[0];
+  const deepest = [...solved].sort((a, b) =>
+    b.level - a.level ||
+    ((!basicTopics.has(b.topic) ? 1 : 0) - (!basicTopics.has(a.topic) ? 1 : 0)) ||
+    ((b.topic !== first.topic ? 1 : 0) - (a.topic !== first.topic ? 1 : 0)) ||
+    b.bit - a.bit
+  )[0];
+
+  const midPool = solved.filter(x => x.bit !== first.bit && x.bit !== deepest.bit);
+  const picked = [first];
+  const seenTopics = new Set([first.topic]);
+  const maxMid = 6, stride = Math.max(1, Math.floor(midPool.length / maxMid));
+  for (let i = 0; i < midPool.length && picked.length < 1 + maxMid; i += stride) {
+    const item = midPool[i];
+    if (!seenTopics.has(item.topic) || midPool.length <= maxMid) {
+      picked.push(item);
+      seenTopics.add(item.topic);
+    }
+  }
+  if (deepest.bit !== first.bit) picked.push(deepest);
+
+  let headlineHtml;
+  if (solved.length === 450) {
+    headlineHtml = `기초 <em>450제</em>를 모두 끝내고<br>밤하늘의 <em>15개 별자리</em>를 완성했어요`;
+  } else if (first.topic !== deepest.topic) {
+    headlineHtml = `첫 <em>${esc(first.topic)}</em> 한 줄에서 시작해<br>${LEVELS[deepest.level]} <em>${esc(deepest.topic)}</em>까지 해냈어요`;
+  } else {
+    headlineHtml = `<em>${esc(first.topic)}</em>부터 차곡차곡<br><em>${solved.length}문제</em>를 스스로 풀어 냈어요`;
+  }
+
+  return { all, count: solved.length, counts, solvedSet, first, deepest, steps: picked, period: periodText(mem, solved.length), headlineHtml };
+}
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOutSine(t) { return -(Math.cos(Math.PI * t) - 1) / 2; }
+const smooth = (a, b, x) => { x = Math.min(Math.max((x - a) / (b - a), 0), 1); return x * x * (3 - 2 * x); };
+const front = z => 0.14 + 0.86 * smooth(-0.3, 0.45, z);
+
+// WebGL/CDN 실패·시간 초과 시 즉시 작동하는 2D 캔버스 안전망
+function playCanvasFallback(story, ui) {
+  const cvs = document.createElement("canvas");
+  $("skyGl").append(cvs);
+  const ctx = cvs.getContext("2d");
+  let W = innerWidth, H = innerHeight;
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cvs.width = W * dpr; cvs.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  const solvedList = story.all.filter(x => story.solvedSet.has(x.bit));
+  const pts = solvedList.map((item, i) => {
+    const u1 = Math.abs(Math.sin(item.bit * 12.9898) * 43758.5453) % 1;
+    const u2 = Math.abs(Math.sin(item.bit * 78.233 + 1.7) * 43758.5453) % 1;
+    return { lang: item.lang, u1, u2, order: i / Math.max(1, solvedList.length), phase: u1 * Math.PI * 2 };
+  });
+
+  ui.runLoop((elapsed, now) => {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#050918"); g.addColorStop(1, "#0e1d44");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const p = ui.reduced ? 1 : Math.min(1, elapsed / 2400);
+    for (const st of pts) {
+      if (st.order > p) continue;
+      const sx = 32 + st.u1 * (W - 64), sy = 28 + Math.pow(st.u2, 1.3) * (H * 0.56);
+      const tw = ui.reduced ? 0.9 : (0.7 + 0.3 * Math.sin(now * 0.0025 + st.phase));
+      ctx.beginPath(); ctx.fillStyle = HEX[st.lang]; ctx.globalAlpha = 0.22 * tw; ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.fillStyle = "#f4f8ff"; ctx.globalAlpha = 0.9 * tw; ctx.arc(sx, sy, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+
+// 메인 시네마 연출: hero.js 입체 구슬 구 → 숨 고르기·백색 발화 → 15개 실제 별자리 천구도
+async function playWebGLConstellations(story, ui) {
+  const bundle = await Promise.race([
+    threeBundlePromise || Promise.resolve(null),
+    new Promise(r => setTimeout(() => r(null), 1800))
+  ]);
+  if (!bundle) throw new Error("three-timeout");
+  const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }] = bundle;
+
+  const glHost = $("skyGl"), labelLayer = $("skyLabels");
+  let W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(W, H);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  glHost.append(renderer.domElement);
+
+  let contextLost = false;
+  renderer.domElement.addEventListener("webglcontextlost", e => { e.preventDefault(); contextLost = true; ui.stopRender(); });
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 130);
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+
+  // 푼 문제 수(N)에 따른 밀도·블룸 자동 보정 (42문제는 또렷·풍부하게, 450문제는 뭉개짐 없이 선명하게)
+  const densityScale = Math.max(0.68, Math.min(1.18, 1 / Math.sqrt(story.count / 52)));
+  const bloomStrength = story.count >= 200 ? 0.50 : 0.74 - (story.count / 200) * 0.22;
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), bloomStrength, 0.46, 0.76);
+  composer.addPass(bloom);
+
+  const COLORS = HEX.map(c => new THREE.Color(c)), WHITE = new THREE.Color("#ffffff"), DIM = new THREE.Color("#33456f");
+  const N = story.all.length, TAU = Math.PI * 2, GAP = 0.045;
+  const perLang = [0, 0, 0, 0, 0];
+  for (const x of story.all) perLang[x.lang]++;
+  const startAng = [], spanAng = [];
+  perLang.reduce((acc, n, l) => { startAng[l] = acc / N * TAU + GAP; spanAng[l] = n / N * TAU - 2 * GAP; return acc + n; }, 0);
+
+  // 1. Sky Dome Shader
+  const skyUniforms = { uTime: { value: 0 }, uAscend: { value: 0 }, uMouse: { value: new THREE.Vector2() } };
+  const skyQuad = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: skyUniforms, depthTest: false, depthWrite: false,
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`,
+      fragmentShader: `varying vec2 vUv; uniform float uTime, uAscend; uniform vec2 uMouse;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }
+        float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
+        float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int i=0;i<4;i++){ v+=a*noise(p); p=r*p*2.02; a*=.5; } return v; }
+        void main(){
+          vec2 uv=vUv;
+          vec3 heroNavy=mix(vec3(.043,.090,.224), vec3(.068,.145,.325), 1.-uv.y*.75);
+          vec3 night=mix(vec3(.070,.148,.315), vec3(.022,.048,.128), smoothstep(0.,.44,uv.y+uAscend*.30));
+          night=mix(night, vec3(.007,.013,.038), smoothstep(.14,.82,uv.y+uAscend*.22));
+          vec3 col=mix(heroNavy, night, smoothstep(.05,.85,uAscend));
+          vec2 p=(uv+vec2(uMouse.x*.014, uAscend*.20-uMouse.y*.014)-vec2(.5,.66))*vec2(2.4,1.9);
+          float diag=exp(-pow((p.y-p.x*.22)*1.45,2.));
+          float n1=fbm(p*1.45+vec2(uTime*.011,-uTime*.006)), n2=fbm(p*2.85-vec2(n1*.55,uTime*.009));
+          float neb=smoothstep(.36,.84,n1*.6+n2*.4)*diag;
+          col+=mix(vec3(.08,.20,.46), mix(vec3(.06,.28,.40), vec3(.15,.11,.32), n2), n1)*neb*.36*smoothstep(.15,.95,uAscend);
+          gl_FragColor=vec4(col,1.);
+        }`
+    })
+  );
+  skyQuad.frustumCulled = false; skyQuad.renderOrder = -10;
+  scene.add(skyQuad);
+
+  // 2. 미세한 천구 좌표선
+  const gridVerts = [];
+  for (let lat = 0; lat < 3; lat++) {
+    const el = 0.24 + lat * 0.22, rad = 8.8;
+    for (let s = 0; s < 48; s++) {
+      const a0 = -1.1 + (s / 48) * 2.2, a1 = -1.1 + ((s + 1) / 48) * 2.2;
+      gridVerts.push(Math.sin(a0) * Math.cos(el) * rad, Math.sin(el) * rad + 0.6, -Math.cos(a0) * Math.cos(el) * rad + 4.4,
+                     Math.sin(a1) * Math.cos(el) * rad, Math.sin(el) * rad + 0.6, -Math.cos(a1) * Math.cos(el) * rad + 4.4);
+    }
+  }
+  const gridGeo = new THREE.BufferGeometry();
+  gridGeo.setAttribute("position", new THREE.Float32BufferAttribute(gridVerts, 3));
+  const gridMat = new THREE.LineBasicMaterial({ color: 0x6c93d6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  scene.add(new THREE.LineSegments(gridGeo, gridMat));
+
+  // 3. 배경 자연별 850개
+  const bgN = 850, bgPos = new Float32Array(bgN * 3), bgCol = new Float32Array(bgN * 3), bgSize = new Float32Array(bgN), bgPhase = new Float32Array(bgN);
+  const starPal = [new THREE.Color("#bfd8ff"), new THREE.Color("#f0f5ff"), new THREE.Color("#ffe7c2"), new THREE.Color("#9ec4ff")];
+  for (let i = 0; i < bgN; i++) {
+    const u1 = Math.abs(Math.sin(i * 19.31) * 43758.5453) % 1;
+    const u2 = Math.abs(Math.sin(i * 73.17) * 43758.5453) % 1;
+    const u3 = Math.abs(Math.sin(i * 41.83) * 43758.5453) % 1;
+    const th = (u1 - 0.5) * Math.PI * 1.85, ph = -0.02 + Math.pow(u2, 0.85) * 1.15, rad = 24 + u3 * 24;
+    bgPos[i * 3] = Math.sin(th) * Math.cos(ph) * rad;
+    bgPos[i * 3 + 1] = Math.sin(ph) * rad - 0.8;
+    bgPos[i * 3 + 2] = -Math.cos(th) * Math.cos(ph) * rad;
+    const c = starPal[i % starPal.length];
+    bgCol[i * 3] = c.r; bgCol[i * 3 + 1] = c.g; bgCol[i * 3 + 2] = c.b;
+    bgSize[i] = 0.7 + Math.pow(u3, 2.8) * 1.8; bgPhase[i] = u1 + u2;
+  }
+  const bgGeo = new THREE.BufferGeometry();
+  bgGeo.setAttribute("position", new THREE.BufferAttribute(bgPos, 3));
+  bgGeo.setAttribute("aCol", new THREE.BufferAttribute(bgCol, 3));
+  bgGeo.setAttribute("aSize", new THREE.BufferAttribute(bgSize, 1));
+  bgGeo.setAttribute("aPhase", new THREE.BufferAttribute(bgPhase, 1));
+  const bgUniforms = { uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: dpr } };
+  const bgStars = new THREE.Points(bgGeo, new THREE.ShaderMaterial({
+    uniforms: bgUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aSize, aPhase; attribute vec3 aCol; uniform float uTime, uOpacity, uPixelRatio; varying vec3 vCol; varying float vA;
+      void main(){ vCol=aCol; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv;
+        gl_PointSize=aSize*uPixelRatio*(18./max(4.,-mv.z)); vA=uOpacity*(.55+.45*sin(uTime*(1.2+fract(aPhase)*2.)+aPhase*25.)); }`,
+    fragmentShader: `varying vec3 vCol; varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vCol, exp(-d*d*24.)*vA); }`
+  }));
+  scene.add(bgStars);
+
+  // 4. 소수 풀이 합치기 규칙: 전체 18문제 미만이거나 칸에 1개뿐인 풀이는 같은 언어 대표 별자리(level=0)로 합쳐 선 0개 방지
+  const rawBucketCount = Array.from({ length: 5 }, () => [0, 0, 0]);
+  for (const item of story.all) if (story.solvedSet.has(item.bit)) rawBucketCount[item.lang][item.level]++;
+  const targetLvlFor = (lang, lvl) => (story.count < 18 || rawBucketCount[lang][lvl] <= 1) ? 0 : lvl;
+  const maxLang = story.counts.indexOf(Math.max(...story.counts));
+
+  const seenLang = [0, 0, 0, 0, 0];
+  const litCounts = Array.from({ length: 5 }, () => [0, 0, 0]);
+  const litAnchors = Array.from({ length: 5 }, () => [[], [], []]);
+  const cells = [];
+  let solvedOrd = 0, firstStarPos = null, deepestStarPos = null;
+
+  for (let i = 0; i < N; i++) {
+    const item = story.all[i];
+    const k = seenLang[item.lang]++, u = (k + 0.5) / perLang[item.lang];
+    const a = startAng[item.lang] + ((k * 0.618034) % 1) * spanAng[item.lang];
+    const y = 1 - 2 * u, r = Math.sqrt(1 - y * y), R = 1.24;
+    const gx = r * Math.sin(a) * R, gy = y * R, gz = r * Math.cos(a) * R;
+    const solved = story.solvedSet.has(item.bit);
+
+    const u1 = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const u2 = Math.abs(Math.sin(i * 78.233 + 1.7) * 43758.5453) % 1;
+    const u3 = Math.abs(Math.sin(i * 37.719 + 4.2) * 43758.5453) % 1;
+
+    // 어느 언어 자체가 1문제뿐이면 최다 언어의 대표 별자리로 합쳐 고아 별 방지
+    const conLang = solved && story.counts[item.lang] < 2 ? maxLang : item.lang;
+    const conLvl = solved ? targetLvlFor(conLang, item.level) : item.level;
+    const con = ATLAS[conLang][conLvl];
+    const [cx, cy, cz] = con.center;
+    let tx = cx, ty = cy, tz = cz, tier = 0; // tier: 0=잔별, 1=일반 주성, 2=1등성(으뜸별)
+
+    if (solved) {
+      const localIdx = litCounts[conLang][conLvl]++;
+      if (localIdx < con.stars.length) {
+        const [ox, oy, oz] = con.stars[localIdx];
+        tx = cx + ox; ty = cy + oy; tz = cz + oz;
+        tier = (con.bright.includes(localIdx) || item.bit === story.first.bit || item.bit === story.deepest.bit) ? 2 : 1;
+        litAnchors[conLang][conLvl].push(new THREE.Vector3(tx, ty, tz));
+      } else {
+        const host = con.stars[localIdx % con.stars.length];
+        const ang = u1 * TAU, dist = 0.20 + Math.pow(u2, 0.8) * 0.44;
+        tx = cx + host[0] + Math.cos(ang) * dist;
+        ty = cy + host[1] + Math.sin(ang) * dist * 0.72;
+        tz = cz + host[2] + (u3 - 0.5) * 0.5 - 0.25;
+      }
+      if (item.bit === story.first.bit) firstStarPos = new THREE.Vector3(tx, ty, tz);
+      if (item.bit === story.deepest.bit) deepestStarPos = new THREE.Vector3(tx, ty, tz);
+    }
+
+    cells.push({
+      bit: item.bit, lang: item.lang, lvl: item.level, solved, tier,
+      isFirst: item.bit === story.first.bit, isDeepest: item.bit === story.deepest.bit,
+      order: solved ? (solvedOrd++ / Math.max(1, story.count)) : 1,
+      g: new THREE.Vector3(gx, gy, gz), t: new THREE.Vector3(tx, ty, tz), p: new THREE.Vector3(gx, gy, gz), seed: u3
+    });
+  }
+
+  // 별 밝기 3계급 셰이더: 1등성(십자 광채+HDR), 일반 주성(선명), 잔별(블룸 임계값 아래 은은한 성단)
+  // 중심핵은 흰빛 65% 혼합, 바깥 빛무리·십자 광채에만 언어 색 35% 남겨 실제 밤하늘 색온도 구현
+  const posArr = new Float32Array(N * 3), tintArr = new Float32Array(N * 3);
+  const sizeArr = new Float32Array(N), alphaArr = new Float32Array(N);
+  const starArr = new Float32Array(N), twArr = new Float32Array(N), tierArr = new Float32Array(N);
+  const orderIdx = new Uint16Array(N).map((_, i) => i), depthArr = new Float32Array(N);
+
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+  pgeo.setAttribute("tint", new THREE.BufferAttribute(tintArr, 3));
+  pgeo.setAttribute("size", new THREE.BufferAttribute(sizeArr, 1));
+  pgeo.setAttribute("alpha", new THREE.BufferAttribute(alphaArr, 1));
+  pgeo.setAttribute("starMix", new THREE.BufferAttribute(starArr, 1));
+  pgeo.setAttribute("twinkle", new THREE.BufferAttribute(twArr, 1));
+  pgeo.setAttribute("starTier", new THREE.BufferAttribute(tierArr, 1)); // 0=잔별, 0.5=주성, 1.0=1등성
+  pgeo.setIndex(new THREE.BufferAttribute(orderIdx, 1));
+
+  const beadUniforms = { px: { value: dpr * (H * 0.0080) } };
+  const points = new THREE.Points(pgeo, new THREE.ShaderMaterial({
+    uniforms: beadUniforms, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec3 tint; attribute float size, alpha, starMix, twinkle, starTier; uniform float px;
+      varying vec3 vC; varying float vA, vStar, vTw, vTier;
+      void main(){ vC=tint; vA=alpha; vStar=starMix; vTw=twinkle; vTier=starTier;
+        vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=size*px/max(.8,-mv.z); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vC; varying float vA, vStar, vTw, vTier;
+      void main(){ if(vA<.006) discard; vec2 uv=gl_PointCoord-.5, q=uv*2.; float d=length(q); if(d>1.) discard;
+        float beadA=vA*(1.-smoothstep(.86,1.,d));
+        vec3 n=vec3(q.x,-q.y,sqrt(max(0.,1.-d*d))), L=normalize(vec3(-.45,.6,.66));
+        vec3 beadCol=vC*(.68+.46*max(dot(n,L),0.))+pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),28.)*.52;
+        float dist=length(uv), isMain=step(.3,vTier), isTop=step(.8,vTier);
+        float core=exp(-dist*dist*mix(62.,42.,isMain)), halo=exp(-dist*mix(9.5,6.8,isMain))*mix(.34,.64,isMain);
+        float spX=exp(-abs(uv.y)*48.)*exp(-abs(uv.x)*6.), spY=exp(-abs(uv.x)*48.)*exp(-abs(uv.y)*6.);
+        float spikes=(spX+spY)*.65*isTop*smoothstep(.5,1.,vStar)*vTw;
+        vec3 coreCol=mix(vC, vec3(1.), .68); // 중심핵은 자연스러운 흰빛
+        vec3 starRgb=mix(vC, coreCol, clamp(core*1.15,0.,1.))*mix(.56, mix(1.15, 1.72, isTop), isMain);
+        float starLum=(core*mix(.82, mix(1.22, 1.58, isTop), isMain)+halo+spikes)*vA*vTw;
+        vec3 outC=mix(beadCol, starRgb*starLum/max(.001,clamp(starLum,0.,1.)), vStar);
+        float outA=mix(beadA, clamp(starLum,0.,1.), vStar);
+        if(outA<.005) discard; gl_FragColor=vec4(outC, outA);
+      }`
+  }));
+  points.frustumCulled = false;
+  scene.add(points);
+
+  // 5. 별자리 선 + 안 푼 주성 유령별(12% 밑그림) + 이름표(주성 3개 이상 켜진 별자리에만)
+  const realEdges = [], guideVerts = [], guideCols = [], ghostPos = [], ghostCol = [], labelObjs = [];
+  const tmpCol = new THREE.Color();
+  let sumX = 0, sumY = 0, weightSum = 0;
+
+  for (let lang = 0; lang < 5; lang++) {
+    for (let lvl = 0; lvl < 3; lvl++) {
+      const con = ATLAS[lang][lvl], lit = litAnchors[lang][lvl];
+      if (!lit.length) continue;
+      const [cx, cy, cz] = con.center;
+      sumX += cx * lit.length; sumY += cy * lit.length; weightSum += lit.length;
+      tmpCol.copy(COLORS[lang]).lerp(WHITE, 0.45);
+
+      for (let s = lit.length; s < con.stars.length; s++) {
+        ghostPos.push(cx + con.stars[s][0], cy + con.stars[s][1], cz + con.stars[s][2]);
+        ghostCol.push(tmpCol.r, tmpCol.g, tmpCol.b);
+      }
+      for (const [ia, ib] of con.edges) {
+        const pa = new THREE.Vector3(cx + con.stars[ia][0], cy + con.stars[ia][1], cz + con.stars[ia][2]);
+        const pb = new THREE.Vector3(cx + con.stars[ib][0], cy + con.stars[ib][1], cz + con.stars[ib][2]);
+        if (ia < lit.length && ib < lit.length) {
+          realEdges.push({ a: pa, b: pb, col: tmpCol.clone() });
+        } else if (lit.length >= 2) {
+          guideVerts.push(pa.x, pa.y, pa.z, pb.x, pb.y, pb.z);
+          guideCols.push(tmpCol.r, tmpCol.g, tmpCol.b, tmpCol.r, tmpCol.g, tmpCol.b);
+        }
+      }
+      if (lit.length >= 3) {
+        const el = document.createElement("div");
+        el.className = "c-label";
+        el.innerHTML = `<i style="background:${HEX[lang]}"></i>${con.name}`;
+        labelLayer.append(el);
+        labelObjs.push({ el, pos: new THREE.Vector3(cx + con.labelOffset[0], cy + con.labelOffset[1], cz + con.labelOffset[2]) });
+      }
+    }
+  }
+
+  // N<=60일 때 켠 별자리 무게중심으로 카메라 시선 살짝 당김(최대 ±0.18 rad)
+  const focusYaw = story.count <= 60 && weightSum ? Math.max(-0.18, Math.min(0.18, -(sumX / weightSum) * 0.045)) : 0;
+
+  // 하늘 위 '처음 켠 별' · '가장 깊은 별' 표식
+  const pinObjs = [];
+  if (firstStarPos) {
+    const el = document.createElement("div");
+    el.className = "s-pin";
+    el.innerHTML = `처음 켠 별<code>${esc(story.first.id)}</code>`;
+    labelLayer.append(el);
+    pinObjs.push({ el, pos: firstStarPos });
+  }
+  if (deepestStarPos && story.deepest.bit !== story.first.bit && (!firstStarPos || deepestStarPos.distanceTo(firstStarPos) > 0.7)) {
+    const el = document.createElement("div");
+    el.className = "s-pin";
+    el.innerHTML = `가장 깊은 별<code>${esc(story.deepest.id)}</code>`;
+    labelLayer.append(el);
+    pinObjs.push({ el, pos: deepestStarPos });
+  }
+
+  const cPosArr = new Float32Array(Math.max(6, realEdges.length * 6)), cColArr = new Float32Array(Math.max(6, realEdges.length * 6));
+  const cLineGeo = new THREE.BufferGeometry();
+  cLineGeo.setAttribute("position", new THREE.BufferAttribute(cPosArr, 3));
+  cLineGeo.setAttribute("color", new THREE.BufferAttribute(cColArr, 3));
+  const cLineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
+  const cLines = new THREE.LineSegments(cLineGeo, cLineMat);
+  cLines.frustumCulled = false;
+  scene.add(cLines);
+
+  const gLineGeo = new THREE.BufferGeometry();
+  gLineGeo.setAttribute("position", new THREE.Float32BufferAttribute(guideVerts, 3));
+  gLineGeo.setAttribute("color", new THREE.Float32BufferAttribute(guideCols, 3));
+  const gLineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  scene.add(new THREE.LineSegments(gLineGeo, gLineMat));
+
+  const ghGeo = new THREE.BufferGeometry();
+  ghGeo.setAttribute("position", new THREE.Float32BufferAttribute(ghostPos, 3));
+  ghGeo.setAttribute("color", new THREE.Float32BufferAttribute(ghostCol, 3));
+  const ghMat = new THREE.PointsMaterial({ vertexColors: true, size: 0.085, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  scene.add(new THREE.Points(ghGeo, ghMat));
+
+  // 6. 상승 유성 꼬리
+  const anchorCells = cells.filter(c => c.solved && c.tier >= 1);
+  const trailCells = anchorCells.filter((_, idx, arr) => arr.length <= 75 || idx % Math.ceil(arr.length / 75) === 0);
+  const TRAIL_SEGS = 7;
+  const trailPos = new Float32Array(Math.max(6, trailCells.length * (TRAIL_SEGS - 1) * 6));
+  const trailCol = new Float32Array(Math.max(6, trailCells.length * (TRAIL_SEGS - 1) * 6));
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+  trailGeo.setAttribute("color", new THREE.BufferAttribute(trailCol, 3));
+  const trailMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  scene.add(new THREE.LineSegments(trailGeo, trailMat));
+
+  // 7. 조용한 별똥별 1개 (마지막 응원 줄과 같은 타이밍 4.9초)
+  const shootPos = new Float32Array(6);
+  const shootGeo = new THREE.BufferGeometry();
+  shootGeo.setAttribute("position", new THREE.BufferAttribute(shootPos, 3));
+  shootGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array([1.4, 1.5, 1.8, 0.08, 0.16, 0.36]), 3));
+  const shootMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  scene.add(new THREE.Line(shootGeo, shootMat));
+
+  // 리사이즈(150ms 디바운스) + 좁은/분할 창 가로 시야각 자동 보정
+  let resizeTimer = 0;
+  function updateCameraProjection(ascend) {
+    const aspect = W / Math.max(1, H);
+    const baseFov = aspect < 1.45 ? Math.min(70, 42 * (1.45 / Math.max(0.65, aspect))) : 42;
+    const breathFov = ui.reduced ? baseFov : baseFov - Math.sin(ascend * Math.PI) * 3.0;
+    if (Math.abs(camera.fov - breathFov) > 0.05) {
+      camera.fov = breathFov;
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+    }
+  }
+  function applyResize() {
+    W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    camera.aspect = W / Math.max(1, H);
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(dpr); renderer.setSize(W, H);
+    composer.setSize(W, H); bloom.setSize(W, H);
+    beadUniforms.px.value = dpr * (H * 0.0080);
+    bgUniforms.uPixelRatio.value = dpr;
+  }
+  addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(applyResize, 150); });
+
+  let mouseX = 0, mouseY = 0, smoothMX = 0, smoothMY = 0;
+  addEventListener("pointermove", e => { mouseX = (e.clientX / Math.max(1, W) - 0.5) * 2; mouseY = (e.clientY / Math.max(1, H) - 0.5) * 2; });
+
+  const qG = new THREE.Quaternion(), eu = new THREE.Euler(), gRot = new THREE.Vector3(), col = new THREE.Color(), proj = new THREE.Vector3();
+  function computeSolvedPos(c, spinAngle, ascend, orbScale) {
+    qG.setFromEuler(eu.set(0.25, spinAngle, 0));
+    gRot.copy(c.g).multiplyScalar(orbScale).applyQuaternion(qG);
+    const st = Math.min(1, Math.max(0, (ascend - c.order * 0.28) / 0.72));
+    const m = easeOutCubic(st), arc = Math.sin(m * Math.PI), swirl = arc * (1.2 + c.seed * 0.9);
+    const mx = gRot.x + (c.t.x - gRot.x) * m, my = gRot.y + (c.t.y - gRot.y) * m, mz = gRot.z + (c.t.z - gRot.z) * m;
+    const sc = Math.cos(swirl), ss = Math.sin(swirl);
+    return [mx + (mx * sc - mz * ss - mx) * 0.30 * arc, my + arc * (0.85 + c.seed * 0.45), mz + (mx * ss + mz * sc - mz) * 0.30 * arc, m];
+  }
+
+  ui.onShowLabels(() => {
+    labelObjs.forEach(o => o.el.classList.add("show"));
+    pinObjs.forEach(o => o.el.classList.add("show"));
+  });
+  ui.onDispose(() => {
+    try { renderer.dispose(); composer.dispose(); } catch {}
+  });
+
+  ui.runLoop(elapsed => {
+    if (contextLost) return;
+    const tSec = elapsed * 0.001;
+    const intro = ui.reduced ? 1 : easeOutCubic(Math.min(1, elapsed / 650));
+    const litProg = ui.reduced ? 2 : Math.min(1.2, elapsed / 2150);
+    // 2.28~2.50초: 솟구치기 직전 구가 1.0 → 0.93 으로 살짝 오므리는 숨 고르기!
+    const inhale = !ui.reduced && elapsed > 2280 && elapsed < 2520 ? Math.sin(((elapsed - 2280) / 240) * Math.PI) * 0.07 : 0;
+    const orbScale = (0.82 + 0.18 * intro) * (1 - inhale);
+    const ascendRaw = ui.reduced ? 1 : Math.min(1, Math.max(0, (elapsed - 2500) / 1900));
+    const ascend = easeInOutSine(ascendRaw);
+    const spin = 1.65 + (ui.reduced ? 0 : tSec * 0.34) + ascend * 1.85;
+
+    smoothMX += (mouseX - smoothMX) * 0.05;
+    smoothMY += (mouseY - smoothMY) * 0.05;
+
+    skyUniforms.uTime.value = tSec; skyUniforms.uAscend.value = ascend; skyUniforms.uMouse.value.set(smoothMX, smoothMY);
+    bgUniforms.uTime.value = tSec; bgUniforms.uOpacity.value = Math.max(0, ascend - 0.1) * 0.60;
+    bgStars.rotation.y = ui.reduced ? 0 : tSec * 0.005;
+    gridMat.opacity = Math.max(0, (ascendRaw - 0.45) / 0.55) * 0.05;
+
+    qG.setFromEuler(eu.set(0.25, spin, 0));
+
+    for (let i = 0; i < N; i++) {
+      const c = cells[i];
+      gRot.copy(c.g).multiplyScalar(orbScale).applyQuaternion(qG);
+      const backFade = front(gRot.z);
+      col.copy(COLORS[c.lang]).lerp(WHITE, 0.36 - c.lvl * 0.18);
+
+      if (c.solved) {
+        const litT = Math.min(1, Math.max(0, (litProg - c.order * 0.88) * 3.8));
+        const off = 1 - smooth(0, 1, litT), pop = ui.reduced ? 0 : Math.sin(Math.PI * litT);
+        col.lerp(DIM, off * 0.82).lerp(WHITE, pop * 0.45);
+
+        const [px, py, pz, m] = computeSolvedPos(c, spin, ascend, orbScale);
+        c.p.set(px, py, pz);
+        // 상승 70% 지점 백색 발화 펄스(구슬 → 별 변신 순간!)
+        const igniteFlash = ui.reduced ? 0 : Math.exp(-Math.pow((m - 0.72) / 0.10, 2)) * 0.82;
+        col.lerp(WHITE, Math.min(1, igniteFlash));
+
+        posArr[i * 3] = px; posArr[i * 3 + 1] = py; posArr[i * 3 + 2] = pz;
+        tintArr[i * 3] = col.r; tintArr[i * 3 + 1] = col.g; tintArr[i * 3 + 2] = col.b;
+
+        const beadSz = (7.2 + c.lvl * 3.0) * 1.32 * (1 - off * 0.28) * (1 + pop * 0.65);
+        // 3계급 크기 분리: 1등성 23, 일반 주성 16.5, 잔별 6.8
+        const baseStar = c.tier === 2 ? 23.0 : c.tier === 1 ? 16.5 : 6.8;
+        const starSz = baseStar * densityScale * (1 + igniteFlash * 0.42);
+        sizeArr[i] = (beadSz + (starSz - beadSz) * m) * intro;
+
+        const beadAlpha = Math.min(1, backFade) * (1 - off * 0.52);
+        const starAlpha = c.tier === 2 ? 1.0 : c.tier === 1 ? 0.92 : 0.52;
+        alphaArr[i] = (beadAlpha + (starAlpha - beadAlpha) * m) * intro;
+        starArr[i] = m;
+        tierArr[i] = c.tier === 2 ? 1.0 : c.tier === 1 ? 0.5 : 0.0;
+        twArr[i] = ui.reduced ? 0.92 : (0.80 + 0.20 * Math.sin(tSec * (1.2 + c.seed * 1.6) + c.seed * 19.0));
+      } else {
+        c.p.copy(gRot);
+        col.lerp(DIM, 0.84);
+        posArr[i * 3] = gRot.x; posArr[i * 3 + 1] = gRot.y; posArr[i * 3 + 2] = gRot.z;
+        tintArr[i * 3] = col.r; tintArr[i * 3 + 1] = col.g; tintArr[i * 3 + 2] = col.b;
+        const fadeOut = Math.max(0, 1 - ascendRaw * 1.45);
+        sizeArr[i] = (6.8 + c.lvl * 2.4) * 0.92 * intro;
+        alphaArr[i] = backFade * 0.36 * fadeOut * intro;
+        starArr[i] = 0; tierArr[i] = 0; twArr[i] = 1;
+      }
+      depthArr[i] = c.p.z;
+    }
+
+    orderIdx.sort((a, b) => depthArr[a] - depthArr[b]);
+    pgeo.index.needsUpdate = true;
+    for (const k of ["position", "tint", "size", "alpha", "starMix", "twinkle", "starTier"]) pgeo.attributes[k].needsUpdate = true;
+
+    // 실제 별자리 선 한 획씩 그리기
+    const drawProg = ui.reduced ? 1 : Math.min(1, Math.max(0, (elapsed - 3450) / 1150));
+    let ci = 0;
+    for (let eIdx = 0; eIdx < realEdges.length; eIdx++) {
+      const e = realEdges[eIdx];
+      const segStart = (eIdx / Math.max(1, realEdges.length)) * 0.65;
+      const segP = ui.reduced ? 1 : easeOutCubic(Math.min(1, Math.max(0, (drawProg - segStart) / 0.35)));
+      cPosArr[ci] = e.a.x; cPosArr[ci + 1] = e.a.y; cPosArr[ci + 2] = e.a.z;
+      cPosArr[ci + 3] = e.a.x + (e.b.x - e.a.x) * segP;
+      cPosArr[ci + 4] = e.a.y + (e.b.y - e.a.y) * segP;
+      cPosArr[ci + 5] = e.a.z + (e.b.z - e.a.z) * segP;
+      const w = segP > 0.01 ? 1 : 0;
+      cColArr[ci] = e.col.r * w; cColArr[ci + 1] = e.col.g * w; cColArr[ci + 2] = e.col.b * w;
+      cColArr[ci + 3] = e.col.r * w; cColArr[ci + 4] = e.col.g * w; cColArr[ci + 5] = e.col.b * w;
+      ci += 6;
+    }
+    cLineGeo.attributes.position.needsUpdate = true;
+    cLineGeo.attributes.color.needsUpdate = true;
+    cLineMat.opacity = drawProg > 0 ? (0.38 + 0.06 * Math.sin(tSec * 1.4)) : 0;
+    gLineMat.opacity = drawProg * 0.10;
+    ghMat.opacity = drawProg * 0.14;
+
+    if (!ui.reduced && ascendRaw > 0.01 && ascendRaw < 0.99 && trailCells.length) {
+      let vi = 0;
+      for (const c of trailCells) {
+        tmpCol.copy(COLORS[c.lang]).lerp(WHITE, 0.3);
+        const stNow = Math.min(1, Math.max(0, (ascend - c.order * 0.28) / 0.72));
+        const vis = Math.sin(stNow * Math.PI);
+        for (let k = 0; k < TRAIL_SEGS - 1; k++) {
+          const p0 = computeSolvedPos(c, spin - k * 0.04, Math.max(0, ascend - k * 0.022), orbScale);
+          const p1 = computeSolvedPos(c, spin - (k + 1) * 0.04, Math.max(0, ascend - (k + 1) * 0.022), orbScale);
+          trailPos[vi] = p0[0]; trailPos[vi + 1] = p0[1]; trailPos[vi + 2] = p0[2];
+          trailPos[vi + 3] = p1[0]; trailPos[vi + 4] = p1[1]; trailPos[vi + 5] = p1[2];
+          const w0 = (1 - k / TRAIL_SEGS) * vis * 0.78, w1 = (1 - (k + 1) / TRAIL_SEGS) * vis * 0.78;
+          trailCol[vi] = tmpCol.r * w0; trailCol[vi + 1] = tmpCol.g * w0; trailCol[vi + 2] = tmpCol.b * w0;
+          trailCol[vi + 3] = tmpCol.r * w1; trailCol[vi + 4] = tmpCol.g * w1; trailCol[vi + 5] = tmpCol.b * w1;
+          vi += 6;
+        }
+      }
+      trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
+      trailMat.opacity = 0.65;
+    } else {
+      trailMat.opacity = 0;
+    }
+
+    // 마지막 응원 문구와 같은 타이밍(4.9초)에 별똥별 1개가 상단 밤하늘을 조용히 가로지름
+    const shT = ui.reduced ? -1 : (elapsed - 4900) / 950;
+    if (shT > 0 && shT < 1) {
+      const sp = easeOutCubic(shT), sx = 5.6 - sp * 10.2, sy = 6.0 - sp * 1.4, sz = -5.6, tl = 0.9 * Math.sin(shT * Math.PI);
+      shootPos[0] = sx; shootPos[1] = sy; shootPos[2] = sz;
+      shootPos[3] = sx + tl * 1.3; shootPos[4] = sy + tl * 0.22; shootPos[5] = sz;
+      shootGeo.attributes.position.needsUpdate = true;
+      shootMat.opacity = Math.sin(shT * Math.PI) * 0.82;
+    } else { shootMat.opacity = 0; }
+
+    updateCameraProjection(ascend);
+    camera.position.x = smoothMX * 0.42;
+    camera.position.y = -ascend * 0.1 - smoothMY * 0.18;
+    camera.position.z = 5.9 + ascend * 3.0;
+    camera.rotation.x = ascend * 0.36 - smoothMY * 0.04;
+    camera.rotation.y = focusYaw * ascend - smoothMX * 0.05;
+    camera.updateMatrixWorld();
+
+    for (const o of labelObjs) {
+      proj.copy(o.pos).project(camera);
+      o.el.style.left = ((proj.x * 0.5 + 0.5) * W).toFixed(1) + "px";
+      o.el.style.top = ((-proj.y * 0.5 + 0.5) * H).toFixed(1) + "px";
+    }
+    for (const o of pinObjs) {
+      proj.copy(o.pos).project(camera);
+      o.el.style.left = ((proj.x * 0.5 + 0.5) * W).toFixed(1) + "px";
+      o.el.style.top = ((-proj.y * 0.5 + 0.5) * H).toFixed(1) + "px";
+    }
+
+    composer.render();
+  });
+}
+
+function playStarlight(story) {
+  const sky = $("sky"), fg = $("skyFg"), prog = $("skyProg");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("bye").classList.add("leave");
+
+  setTimeout(() => {
+    $("ask").hidden = true;
+    sky.hidden = false;
+    requestAnimationFrame(() => sky.classList.add("on"));
+    sky.focus();
+
+    let paused = false, elapsed = 0, closedTried = false, renderStopped = false, labelCb = null, disposeCb = null, renderCb = null;
+    const totalDur = reduced ? 4400 : 9000; // 7.8초에 글자 먼저 물러나고 1.2초 별자리 밤하늘 여운 뒤 닫힘
+    const events = [];
+    const at = (ms, fn) => events.push({ ms, fn, done: false });
+
+    const langsHtml = story.counts
+      .map((n, i) => n ? `<span><i class="dot" style="background:${HEX[i]}"></i>${LANGS[i]} ${n}</span>` : "")
+      .filter(Boolean).join("");
+    const farewellHtml = `
+      <div class="fw-band">
+        <p class="fw-period">${esc(story.period)}</p>
+        <h2 class="fw-head">${story.headlineHtml}</h2>
+        <p class="fw-body">확장은 떠나도 당신이 쓴 코드는 GitHub에 그대로 남아 있어요.<br>그동안 정말 수고했어요. 다음 코드도 응원할게요.</p>
+        <div class="fw-langs">${langsHtml}</div>
+        <p class="fw-close-note" id="skyCloseNote" hidden>이 탭은 닫아도 돼요.</p>
+      </div>
+    `;
+
+    addEventListener("pagehide", () => { if (disposeCb) { disposeCb(); disposeCb = null; } }, { once: true });
+
+    function showBlockedFallback() {
+      // 닫기가 막혀 남을 때는 완성된 밤하늘 1장을 그려 둔 채 GPU 렌더 루프만 멈춰 발열 방지
+      renderStopped = true;
+      sky.classList.add("tilted");
+      sky.classList.remove("dimming", "text-out");
+      if (!$("skyCloseNote")) fg.innerHTML = farewellHtml;
+      $("skyCloseNote").hidden = false;
+      $("skyCtrl").hidden = true;
+      if (renderCb) {
+        elapsed = Math.max(elapsed, reduced ? totalDur : 5500);
+        try { renderCb(elapsed, performance.now()); } catch {}
+      }
+      if (labelCb) labelCb();
+    }
+
+    function finishAndClose() {
+      if (closedTried) return;
+      closedTried = true;
+      sky.classList.add("dimming");
+      setTimeout(() => tryClose(showBlockedFallback), reduced ? 200 : 950);
+    }
+
+    if (reduced) {
+      sky.classList.add("tilted");
+      fg.innerHTML = farewellHtml;
+      at(50, () => { if (labelCb) labelCb(); });
+    } else {
+      fg.innerHTML = `<div class="sub-slot" id="subSlot"><div id="subMeta"></div><div id="subTopic"></div><div class="sub-cnt" id="subCnt"></div></div>`;
+      const stepMs = Math.floor(2150 / story.steps.length);
+      story.steps.forEach((st, idx) => {
+        at(idx * stepMs + 140, () => {
+          const m = $("subMeta"), t = $("subTopic"), c = $("subCnt");
+          if (!m || !t || !c) return;
+          m.innerHTML = `<span class="sub-meta"><i class="dot" style="background:${HEX[st.lang]}"></i>${esc(st.id)} · ${LANGS[st.lang]}</span>`;
+          t.innerHTML = `<p class="sub-topic">${esc(st.topic)}</p>`;
+          c.innerHTML = `<b>${Math.min(story.count, Math.round(((idx + 1) / story.steps.length) * story.count))}문제</b>의 구슬이 채워지고 있어요`;
+        });
+      });
+      at(2420, () => { $("subSlot")?.classList.add("out"); sky.classList.add("tilted"); });
+      at(4250, () => { if (labelCb) labelCb(); });
+      at(4250, () => { fg.innerHTML = farewellHtml; });
+      at(7800, () => sky.classList.add("text-out"));
+    }
+
+    $("skyHold").onclick = () => {
+      if (closedTried) return;
+      paused = !paused;
+      $("skyHold").textContent = paused ? "다시 이어서" : "잠시 멈춤";
+    };
+    $("skySkip").onclick = () => { closedTried = true; tryClose(showBlockedFallback); };
+
+    const ui = {
+      reduced,
+      onShowLabels(fn) { labelCb = fn; },
+      onDispose(fn) { disposeCb = fn; },
+      stopRender() { renderStopped = true; },
+      runLoop(renderFn) {
+        renderCb = renderFn;
+        let lastTs = performance.now();
+        function frame(now) {
+          if (renderStopped) return;
+          const dt = Math.min(64, now - lastTs);
+          lastTs = now;
+          if (!paused && !closedTried) {
+            elapsed += dt;
+            prog.style.width = Math.min(100, (elapsed / totalDur) * 100) + "%";
+            for (const ev of events) if (!ev.done && elapsed >= ev.ms) { ev.done = true; ev.fn(); }
+            if (elapsed >= totalDur) finishAndClose();
+          }
+          renderFn(elapsed, now);
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+    };
+
+    playWebGLConstellations(story, ui).catch(() => playCanvasFallback(story, ui));
+  }, reduced ? 0 : 280);
+}
+
 $("ask").onsubmit = async e => {
   e.preventDefault();
   const reason = new FormData($("ask")).get("reason"), text = $("text").value.trim();
@@ -95,8 +975,12 @@ $("ask").onsubmit = async e => {
   else if (text) body.set(TEXT, text);
   $("send").disabled = true; $("err").hidden = true;
   try {
-    await fetch(FORM, { method: "POST", mode: "no-cors", body }); // 구글이 결과를 안 알려 줘서 연결 실패만 잡힘
-    $("ask").hidden = true; $("done").hidden = false; $("done").focus();
+    await fetch(FORM, { method: "POST", mode: "no-cors", body, keepalive: true }); // 구글이 결과를 안 알려 줘서 연결 실패만 잡힘
+    const isWarm = WARM_SET.has(reason);
+    const list = isWarm && problemsPromise ? await problemsPromise : null;
+    const story = list ? buildStory(MEM, list) : null;
+    if (story) playStarlight(story);
+    else showShortDone(!isWarm);
   } catch { $("err").hidden = false; $("send").disabled = false; }
 };
 </script>
