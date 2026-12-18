@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>K-BigData Hub · 밤하늘</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #000; }
+  .stage { --pad: 40px; position: relative; width: 100%; height: 640px; overflow: hidden; background: #010103; color: #f4f6fb;
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; user-select: none;
+    -webkit-font-smoothing: antialiased; }
+  @media (max-width: 860px) { .stage { --pad: 28px; } }
+  html.full, html.full body { height: 100%; overflow: hidden; }
+  html.full .stage { height: 100vh; border-radius: 0; --pad: 56px; }
+  html.full .hud { bottom: 56px; }
+  html.full .f-period, html.full .f-langs { font-size: 15px; }
+  html.full .f-period { color: rgba(214,223,240,.88); }
+  html.full .tip-name { font-size: 22px; } html.full .tip-range { font-size: 15px; } html.full .tip-name { font-size: 24px; } html.full .tip-cur { font-size: 12px; }
+  html.full .c-id { font-size: 14px; } html.full .c-topic { font-size: 26px; } html.full .c-num { font-size: 76px; }
+  .gl, .gl canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .scrim { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(1100px 330px at 0% 100%, rgba(0,0,3,.74) 0%, rgba(0,0,3,.52) 42%, rgba(0,0,3,0) 100%); }
+  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; }
+
+  /* 개발용 단추: 오른쪽 위에 작게, 평소엔 흐리게 */
+  .dev { position: absolute; top: 12px; right: 14px; z-index: 8; display: flex; gap: 10px; align-items: center; opacity: .26; transition: opacity .2s;
+    font-size: 10.5px; letter-spacing: .06em; }
+  .dev:hover { opacity: .95; }
+  .clean .dev, .clean #fps { display: none; }
+  .close-btn { position: absolute; right: 18px; bottom: 16px; z-index: 30; display: none; align-items: center; gap: 10px; border: 0; background: none; padding: 8px 10px; border-radius: 8px;
+    font: 13px "Pretendard Variable", Pretendard, sans-serif; color: rgba(200,210,228,.62); cursor: pointer; text-shadow: 0 1px 8px #000; transition: color .2s; }
+  .close-btn:hover, .close-btn:focus-visible { color: #fff; outline: none; text-decoration: underline; }
+  .close-btn small { font-size: 12px; color: rgba(200,210,228,.55); }
+  .embed .close-btn { display: inline-flex; }
+  .dev span { display: flex; gap: 2px; }
+  .dev button { border: 0; background: none; color: #9aa7bf; font: inherit; padding: 3px 5px; cursor: pointer; }
+  .dev button.on { color: #fff; }
+  .dev i { color: #56607a; font-style: normal; }
+
+  .scrim { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 58% 62% at 0% 100%, rgba(5,6,10,.62) 0%, rgba(5,6,10,.30) 55%, transparent 100%); }
+  .ask { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(11,14,22,.86); transition: opacity .7s ease; font-family: "Pretendard Variable", Pretendard, sans-serif; }
+  .ask { transition: opacity .42s cubic-bezier(.3,.6,.4,1), transform .6s cubic-bezier(.2,.7,.3,1), filter .6s ease; }
+  .ask.out button { opacity: 0; transition: opacity .12s ease; }
+  .ask.out { opacity: 0; pointer-events: none; transform: translateY(-24px) scale(1.03); filter: blur(10px); }
+  .ask-in { width: min(480px, 88vw); }
+  .ask-brand { font-size: 14px; font-weight: 600; color: #c9d2e2; margin-bottom: 26px; }
+  .ask h1 { margin: 0 0 12px; font-size: 30px; font-weight: 700; letter-spacing: -.03em; color: #fff; }
+  .ask p { margin: 0 0 26px; font-size: 16px; color: #aab4c8; }
+  .ask label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; padding: 17px 20px; border: 1px solid #2a3142; border-radius: 12px; background: #1a202c; font-size: 16px; font-weight: 600; color: #eef2f9; cursor: pointer; }
+  .ask label.on { border-color: #6f8cff; background: #1d2740; }
+  .ask label::after { content: "✓"; color: #3b4458; } .ask label.on::after { color: #8fa6ff; }
+  .ask button { width: 100%; margin-top: 16px; padding: 17px; border: 0; border-radius: 12px; background: #2a3344; color: #8792a8; font: inherit; font-size: 16px; font-weight: 600; }
+  .ask button.ready { background: #4f6df5; color: #fff; cursor: pointer; }
+  .ask small { display: block; margin-top: 22px; text-align: center; font-size: 13px; color: #8a94a8; }
+  .hud { position: absolute; left: var(--pad); right: var(--pad); bottom: 40px; z-index: 4; pointer-events: none; }
+  .cnt { position: absolute; left: 0; bottom: 0; }
+  .c-id { font-size: 12px; letter-spacing: .24em; color: rgba(255,255,255,.66); min-height: 14px; }
+  .c-topic { margin-top: 8px; font-size: 19px; font-weight: 500; letter-spacing: -.02em; color: #eef2f9; min-height: 24px; }
+  .c-num { transform-origin: 0 100%; margin-top: 6px; font-size: 60px; font-weight: 200; line-height: .86; letter-spacing: -.05em; color: #fff; font-variant-numeric: tabular-nums; }
+  .c-num small { font-size: 15px; font-weight: 500; letter-spacing: 0; margin-left: 10px; color: #c9d2e2; }
+
+  .fin { position: absolute; left: 0; bottom: 0; width: max-content; max-width: 100%; }
+  .fin > * { opacity: 0; will-change: opacity, transform; }
+  .f-period { font-size: 13px; letter-spacing: .12em; color: rgba(214,223,240,.82); }
+  .f-period b { font-weight: 600; color: #fff; }
+  .f-head { margin: 18px 0 0; font-size: clamp(34px, calc(2.22vw + 17.8px), 60px); font-weight: 300; line-height: 1.18; letter-spacing: -.02em; color: rgba(214,221,235,.80); }
+  .ko { letter-spacing: 0; font-family: "Pretendard Variable", Pretendard, sans-serif; }
+  .f-head .ln { display: block; opacity: 0; will-change: opacity, transform; }
+  .f-head em { font-style: normal; font-weight: 700; color: #fff; }
+  .fin > .f-head { opacity: 1; }
+  .f-langs { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; letter-spacing: .05em; color: #d4dbe7; }
+  .f-langs i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .f-langs b { color: #fff; font-weight: 600; margin-left: 6px; font-variant-numeric: tabular-nums; }
+
+  .tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; text-align: center; white-space: nowrap; opacity: 0; transition: opacity .25s ease; transform: translate(-50%, 0); }
+  .tip.on { opacity: 1; }
+  .nav { position: absolute; top: 50%; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 0; background: none; color: rgba(225,232,245,.42);
+    font: inherit; font-size: 13px; letter-spacing: .06em; cursor: pointer; opacity: 0; pointer-events: none; transform: translateY(-50%); transition: opacity .3s ease, color .2s ease; text-shadow: 0 1px 10px #000; }
+  .nav.on { opacity: 1; pointer-events: auto; }
+  .nav:hover, .nav:focus-visible { color: rgba(255,255,255,.95); outline: none; }
+  .nav .ar { font-size: 30px; font-weight: 200; line-height: 1; }
+  .nav-l { left: 18px; } .nav-r { right: 18px; flex-direction: row-reverse; }
+  .tip-name { font-size: 20px; font-weight: 600; letter-spacing: .1em; color: #fff; text-shadow: 0 1px 12px #000; }
+  .tip-range { margin-top: 6px; font-size: 10.5px; letter-spacing: .14em; color: #c3ccdc; text-shadow: 0 1px 8px #000; }
+  .tip-range b { color: #fff; font-weight: 600; }
+  .tip-cur { margin-top: 5px; min-height: 13px; font-size: 11px; letter-spacing: .14em; color: rgba(200,210,230,.6); text-shadow: 0 1px 8px #000; }
+  .star-label { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transform: translate(14px, -50%); white-space: nowrap; padding: 6px 9px 7px; border-radius: 4px; background: rgba(10,12,18,.5);
+    text-align: left; text-shadow: 0 1px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity .15s ease; }
+  .star-label .sl-id { display: block; font-size: 10px; letter-spacing: .2em; color: rgba(236,241,250,.92); }
+  .star-label.ghost .sl-id { color: rgba(150,160,180,.62); } .star-label.ghost .sl-title { color: rgba(165,174,192,.7); }
+  .star-label .sl-title { display: block; margin-top: 3px; font-family: "Pretendard Variable", Pretendard, sans-serif; font-size: 11.5px; font-weight: 400; letter-spacing: -.005em; color: #fff; }
+  .star-label.on { opacity: 1; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="gl" id="gl"></div>
+  <div class="scrim" id="scrim"></div>
+  <div class="dev mono" id="dev">
+    <span id="modes"><button type="button" data-mode="42">42</button><button type="button" data-mode="450">450</button><button type="button" data-mode="10">10</button></span><i>|</i>
+    <span id="vars"><button type="button" data-v="A" title="우리가 올라가기">A</button><button type="button" data-v="B" title="별이 올라가기">B</button></span><i>|</i>
+    <button type="button" id="replay" title="다시 보기">다시</button><i id="fps"></i>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div class="hud" id="hud"></div>
+  <button type="button" class="nav nav-l" id="navL" aria-label="이전 별자리"><span class="ar">‹</span><span class="nm" id="navLn"></span></button><button type="button" class="nav nav-r" id="navR" aria-label="다음 별자리"><span class="ar">›</span><span class="nm" id="navRn"></span></button>
+  <button type="button" class="close-btn" id="closeBtn"><small id="closeNote" hidden>이 탭은 닫아도 돼요</small><span>닫기</span></button>
+  <div class="tip" id="tip"><div class="tip-name" id="tipName"></div><div class="tip-range mono" id="tipRange"></div><div class="tip-cur mono" id="tipCur"></div></div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+
+/* ───────── 데이터 (v10 a2와 같음, 고치지 않음) ───────── */
+const LANGS = ["Java", "C", "Python", "SQL", "Ubuntu"];
+const LEVELS = ["입문", "기초 응용", "심화"];
+const HEX = ["#5b8cff", "#a47bff", "#2fd6b8", "#ffbe3d", "#ff7b98"];
+const PER_LANG = [100, 100, 100, 100, 50];
+const PREFIX = ["JAVA", "C", "PY", "SQL", "LINUX"];
+const TOPICS = [
+  ["첫 출력", "조건·반복", "클래스·객체·컬렉션"],
+  ["변수·입출력", "배열·문자열", "포인터·구조체"],
+  ["자료형·출력", "리스트·딕셔너리", "함수·종합 활용"],
+  ["SELECT 기초", "GROUP BY·집계", "JOIN·서브쿼리"],
+  ["기본 탐색", "권한·파이프", "자동화·쉘 스크립트"]
+];
+const ATLAS = [
+  [ { name: "북두칠성", stars: [[-0.86,0.12],[-0.50,0.28],[-0.15,0.20],[0.18,0.08],[0.28,-0.26],[0.74,-0.24],[0.78,0.20]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]], bright: [0,6] },
+    { name: "사자자리", stars: [[-0.74,0.16],[-0.52,0.38],[-0.26,0.26],[-0.38,0.02],[-0.24,-0.26],[0.36,-0.16],[0.30,0.14],[0.82,-0.10]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3],[5,7],[6,7]], bright: [4,7] },
+    { name: "용자리", stars: [[-0.82,-0.12],[-0.44,0.10],[-0.06,-0.04],[0.28,0.18],[0.56,0.06],[0.78,0.22],[0.86,-0.02],[0.64,-0.16]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,4]], bright: [5] } ],
+  [ { name: "카시오페이아자리", stars: [[-0.72,0.20],[-0.36,-0.20],[0.02,0.08],[0.38,-0.18],[0.72,0.24]], edges: [[0,1],[1,2],[2,3],[3,4]], bright: [1,2] },
+    { name: "페르세우스자리", stars: [[-0.12,0.48],[0.02,0.16],[0.14,-0.18],[0.42,-0.46],[-0.34,0.02],[-0.56,-0.32],[0.46,0.24]], edges: [[0,1],[1,2],[2,3],[1,4],[4,5],[1,6]], bright: [1] },
+    { name: "안드로메다자리", stars: [[-0.72,-0.18],[-0.26,-0.02],[0.22,0.14],[0.72,0.26],[-0.16,0.28],[0.30,0.40]], edges: [[0,1],[1,2],[2,3],[1,4],[4,5]], bright: [0,3] } ],
+  [ { name: "오리온자리", stars: [[-0.40,0.58],[0.38,0.48],[-0.16,0.04],[0.02,0.08],[0.20,0.12],[-0.30,-0.52],[0.42,-0.46]], edges: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6]], bright: [0,6] },
+    { name: "쌍둥이자리", stars: [[-0.32,0.40],[0.26,0.44],[-0.38,0.02],[0.22,0.04],[-0.46,-0.34],[0.18,-0.32],[0.52,-0.18]], edges: [[0,1],[0,2],[2,4],[1,3],[3,5],[3,6]], bright: [0,1] },
+    { name: "큰개자리", stars: [[-0.12,0.34],[-0.46,0.20],[0.28,0.42],[0.04,-0.02],[0.44,-0.26],[0.10,-0.38],[-0.36,-0.30]], edges: [[0,1],[0,2],[0,3],[3,4],[3,5],[5,6],[3,6]], bright: [0] } ],
+  [ { name: "백조자리", stars: [[0.04,0.58],[0,0.12],[-0.06,-0.48],[-0.62,0.20],[0.60,0.04],[0.86,-0.14]], edges: [[0,1],[1,2],[3,1],[1,4],[4,5]], bright: [0] },
+    { name: "거문고자리", stars: [[-0.36,0.28],[-0.06,0.14],[0.30,0.18],[0.22,-0.22],[-0.16,-0.26]], edges: [[0,1],[1,2],[2,3],[3,4],[4,1]], bright: [0] },
+    { name: "독수리자리", stars: [[0.04,0.40],[0.02,0.14],[-0.04,-0.24],[-0.64,0.12],[0.62,0.08],[0.42,-0.34],[-0.40,-0.34]], edges: [[0,1],[1,2],[3,1],[1,4],[2,5],[2,6]], bright: [1] } ],
+  [ { name: "작은곰자리", stars: [[0.72,0.34],[0.36,0.26],[0.04,0.12],[-0.22,0.02],[-0.64,0.14],[-0.70,-0.22],[-0.26,-0.26]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]], bright: [0] },
+    { name: "페가수스자리", stars: [[-0.36,0.34],[0.36,0.30],[0.32,-0.32],[-0.38,-0.28],[-0.76,0.46],[0.72,-0.44]], edges: [[0,1],[1,2],[2,3],[3,0],[0,4],[2,5]], bright: [0,1] },
+    { name: "북쪽왕관자리", stars: [[-0.64,0.18],[-0.42,-0.08],[-0.16,-0.22],[0.12,-0.22],[0.40,-0.10],[0.62,0.16]], edges: [[0,1],[1,2],[2,3],[3,4],[4,5]], bright: [3] } ]
+];
+/* 문제 번호 → [제목, 주제]. 출처: github.com/Hyeopgeon-Lee/k-bigdata-portal 의 data/coding-index.js (시안용, 공개 전 저작권 확인 필요) */
+const TITLES = {"C-001":["두 정수의 합","입출력·변수",0],"C-002":["Hello World 출력","입출력",0],"C-003":["문자열 두 줄 출력","입출력",0],"C-004":["정수 그대로 출력","입출력",0],"C-005":["실수 한 개 출력","입출력",0],"C-006":["정수 두 개 서로 다른 줄 출력","입출력",0],"C-007":["문자 한 개 입력·출력","입출력",0],"C-008":["정수 세 개 합계","입출력",0],"C-009":["이름 한 단어 출력","입출력",0],"C-010":["정수와 문자 함께 출력","입출력",0],"C-011":["정수 제곱 계산","변수·연산",0],"C-012":["사칙연산 결과","변수·연산",0],"C-013":["몫과 나머지","변수·연산",0],"C-014":["직사각형 넓이·둘레","변수·연산",0],"C-015":["삼각형 넓이","변수·연산",0],"C-016":["섭씨를 화씨로","변수·연산",0],"C-017":["초를 시·분·초로","변수·연산",0],"C-018":["임시 변수로 값 교환","변수·연산",0],"C-019":["1씩 증가·감소","변수·연산",0],"C-020":["복합 대입 연산 추적","변수·연산",0],"C-021":["양수·음수·0 판별","조건문",0],"C-022":["두 정수의 큰 값","조건문",0],"C-023":["세 정수 최댓값","조건문",0],"C-024":["홀수와 짝수 판별","조건문",0],"C-025":["점수 등급 출력","조건문",0],"C-026":["윤년 판별","조건문",0],"C-027":["성인 여부 판별","조건문",0],"C-028":["3과 5의 공배수","조건문",0],"C-029":["두 값 대소 비교","조건문",0],"C-030":["switch 사칙연산 메뉴","조건문",0],"C-031":["1~100 범위 확인","조건문",0],"C-032":["영문 대문자 확인","조건문",0],"C-033":["네 정수 최솟값","조건문",0],"C-034":["월별 일수 계산","조건문",0],"C-035":["구매 금액 할인","조건문",0],"C-036":["1부터 N 출력","반복문",0],"C-037":["N부터 1 출력","반복문",0],"C-038":["짝수 모두 출력","반복문",0],"C-039":["3의 배수 출력","반복문",0],"C-040":["1부터 N 홀수 합계","반복문",0],"C-041":["1부터 N까지 합계","반복문",0],"C-042":["팩토리얼 계산","반복문",0],"C-043":["거듭제곱 반복 계산","반복문",0],"C-044":["특정 단 구구단","반복문",0],"C-045":["2~9단 곱셈표","반복문",0],"C-046":["별 직사각형 출력","반복문",0],"C-047":["왼쪽 정렬 별 삼각형","반복문",0],"C-048":["거꾸로 별 삼각형","반복문",0],"C-049":["정수 자릿수","반복문",1],"C-050":["정수 뒤집기","반복문",1],"C-051":["각 자리 숫자 합","반복문",1],"C-052":["소수 판별","반복문",1],"C-053":["약수 개수","반복문",1],"C-054":["최대공약수","반복문",1],"C-055":["최소공배수","반복문",1],"C-056":["배열 다섯 수 합계","배열",1],"C-057":["배열 다섯 수 평균","배열",1],"C-058":["배열 최댓값·최솟값","배열",1],"C-059":["짝수 원소 개수","배열",1],"C-060":["배열 역순 출력","배열",1],"C-061":["배열 값 위치 찾기","배열",1],"C-062":["배열 특정 값 교체","배열",1],"C-063":["인접한 원소 차이","배열",1],"C-064":["오름차순 정렬","배열",1],"C-065":["2×3 행렬 행별 합","배열",1],"C-066":["문자의 ASCII 코드 출력","문자·문자열 기초",1],"C-067":["소문자를 대문자로","문자·문자열 기초",1],"C-068":["숫자 문자 확인","문자·문자열 기초",1],"C-069":["영문 단어 그대로 출력","문자·문자열 기초",1],"C-070":["문자열 길이 직접 세기","문자·문자열 기초",1],"C-071":["strlen으로 길이 계산","C 문자열 API",1],"C-072":["모음 개수 세기","C 문자열 API",1],"C-073":["특정 문자 등장 횟수","C 문자열 API",1],"C-074":["strcmp 동등 비교","C 문자열 API",1],"C-075":["문자열 사전순 비교","C 문자열 API",1],"C-076":["문자 strchr 찾기","C 문자열 API",1],"C-077":["공백 포함 줄 입력","C 문자열 API",1],"C-078":["문자열 뒤집기","C 문자열 API",1],"C-079":["회문 검사","C 문자열 API",1],"C-080":["두 단어 안전하게 합치기","C 문자열 API",1],"C-081":["정수 제곱 함수","함수",1],"C-082":["두 수 큰 값 함수","함수",1],"C-083":["홀짝 판별 함수","함수",1],"C-084":["1부터 N 합 함수","함수",1],"C-085":["팩토리얼 함수","함수",1],"C-086":["최대공약수 함수","함수",2],"C-087":["배열 합계 함수","함수",2],"C-088":["배열 최댓값 함수","함수",2],"C-089":["포인터 매개변수로 교환","함수",2],"C-090":["함수 분리 계산기","함수",2],"C-091":["포인터 간접 참조","포인터·구조체",2],"C-092":["포인터로 변수 변경","포인터·구조체",2],"C-093":["포인터로 배열 순회","포인터·구조체",2],"C-094":["몫·나머지 출력 매개변수","포인터·구조체",2],"C-095":["포인터로 문자열 길이","포인터·구조체",2],"C-096":["학생 구조체 선언","포인터·구조체",2],"C-097":["직사각형 구조체 넓이","포인터·구조체",2],"C-098":["구조체 배열 최고점 학생","포인터·구조체",2],"C-099":["구조체로 학생 평균","포인터·구조체",2],"C-100":["구조체 학생 점수 정렬","포인터·구조체",2],"JAVA-001":["Hello World 출력","출력",0],"JAVA-002":["두 줄의 문장 출력","출력과 입력",0],"JAVA-003":["문자열과 숫자 함께 출력","출력과 입력",0],"JAVA-004":["특수문자 출력","출력과 입력",0],"JAVA-005":["이름 한 단어 입력","출력과 입력",0],"JAVA-006":["정수 입력 후 출력","출력과 입력",0],"JAVA-007":["두 정수 다시 출력","출력과 입력",0],"JAVA-008":["실수 한 개 출력","출력과 입력",0],"JAVA-009":["한 줄 문장 입력","출력과 입력",0],"JAVA-010":["이름과 나이 서식 출력","출력과 입력",0],"JAVA-011":["두 정수의 합","변수·자료형·연산",0],"JAVA-012":["두 정수의 차","변수·자료형·연산",0],"JAVA-013":["두 정수의 곱","변수·자료형·연산",0],"JAVA-014":["몫과 나머지 구하기","변수·자료형·연산",0],"JAVA-015":["세 정수의 평균","변수·자료형·연산",0],"JAVA-016":["초를 분과 초로 변환","변수·자료형·연산",0],"JAVA-017":["원의 넓이 계산","변수·자료형·연산",0],"JAVA-018":["두 변수의 값 교환","변수·자료형·연산",0],"JAVA-019":["복합 대입 연산","변수·자료형·연산",0],"JAVA-020":["섭씨를 화씨로 변환","변수·자료형·연산",0],"JAVA-021":["홀수와 짝수 판별","조건문",0],"JAVA-022":["양수 음수 영 판별","조건문",0],"JAVA-023":["성인 여부 판별","조건문",0],"JAVA-024":["두 정수 중 큰 값","조건문",0],"JAVA-025":["세 정수의 최댓값","조건문",0],"JAVA-026":["점수의 학점 판별","조건문",0],"JAVA-027":["3의 배수 판별","조건문",0],"JAVA-028":["3과 5의 공배수 판별","조건문",0],"JAVA-029":["윤년 판별","조건문",0],"JAVA-030":["삼각형 성립 여부","조건문",0],"JAVA-031":["좌표의 사분면","조건문",0],"JAVA-032":["월의 날짜 수","조건문",0],"JAVA-033":["할인 금액 계산","조건문",0],"JAVA-034":["요일 번호를 이름으로","조건문",0],"JAVA-035":["월의 계절 구분","조건문",0],"JAVA-036":["1부터 N까지 출력","반복문",0],"JAVA-037":["N부터 1까지 출력","반복문",0],"JAVA-038":["1부터 N까지 짝수 출력","반복문",0],"JAVA-039":["1부터 N까지 홀수 합","반복문",0],"JAVA-040":["3의 배수 개수","반복문",0],"JAVA-041":["1부터 N까지의 합","반복문",0],"JAVA-042":["팩토리얼 계산","반복문",0],"JAVA-043":["입력한 단의 구구단","반복문",0],"JAVA-044":["전체 구구단 출력","반복문",0],"JAVA-045":["양의 정수 자릿수","반복문",0],"JAVA-046":["각 자리의 숫자 더하기","반복문",0],"JAVA-047":["정수를 뒤집어 출력","반복문",0],"JAVA-048":["특정 숫자 출현 횟수","반복문",0],"JAVA-049":["1부터 N까지 제곱 출력","반복문",0],"JAVA-050":["종료값 전까지 합산","반복문",0],"JAVA-051":["do-while 반복 횟수","반복문",1],"JAVA-052":["소수 여부 판별","반복문",1],"JAVA-053":["N 이하 소수 개수","반복문",1],"JAVA-054":["최대공약수 구하기","반복문",1],"JAVA-055":["피보나치 수열 출력","반복문",1],"JAVA-056":["배열의 합계","배열",1],"JAVA-057":["배열의 평균","배열",1],"JAVA-058":["배열의 최댓값","배열",1],"JAVA-059":["배열의 최솟값","배열",1],"JAVA-060":["배열의 홀짝 개수","배열",1],"JAVA-061":["배열을 역순으로 출력","배열",1],"JAVA-062":["배열의 목표값 개수","배열",1],"JAVA-063":["첫 번째 일치 위치","배열",1],"JAVA-064":["배열 원소 위치 교환","배열",1],"JAVA-065":["오름차순 배열인지 검사","배열",1],"JAVA-066":["문자열 길이","문자열 기초",0],"JAVA-067":["대문자 소문자 개수","문자열 기초",1],"JAVA-068":["문자열 속 숫자 개수","문자열 기초",1],"JAVA-069":["특정 문자 출현 횟수","문자열 기초",1],"JAVA-070":["문자열 뒤집기","문자열 기초",1],"JAVA-071":["문장 속 공백 개수","Java 문자열·배열 API",1],"JAVA-072":["문자열 양끝 공백 제거","Java 문자열·배열 API",1],"JAVA-073":["접두어 일치 여부","Java 문자열·배열 API",1],"JAVA-074":["영문 대소문자 변환","Java 문자열·배열 API",1],"JAVA-075":["두 문자열 내용 비교","Java 문자열·배열 API",1],"JAVA-076":["문자열 구간 추출","Java 문자열·배열 API",1],"JAVA-077":["문장을 단어로 나누기","Java 문자열·배열 API",1],"JAVA-078":["문자 치환","Java 문자열·배열 API",1],"JAVA-079":["정수 배열 정렬","Java 문자열·배열 API",1],"JAVA-080":["배열 일부 복사","Java 문자열·배열 API",1],"JAVA-081":["두 수의 합 메서드","메서드",1],"JAVA-082":["두 수의 최댓값 메서드","메서드",1],"JAVA-083":["짝수 판별 메서드","메서드",1],"JAVA-084":["1부터 N까지 합 메서드","메서드",1],"JAVA-085":["팩토리얼 메서드","메서드",1],"JAVA-086":["특정 문자 개수 메서드","메서드",2],"JAVA-087":["배열 합계 메서드","메서드",2],"JAVA-088":["배열 최댓값 메서드","메서드",2],"JAVA-089":["최대공약수 메서드","메서드",2],"JAVA-090":["값 변경과 반환값 비교","메서드",2],"JAVA-091":["학생 이름과 점수 객체","클래스·객체·컬렉션",2],"JAVA-092":["학생 생성자 정의","클래스·객체·컬렉션",2],"JAVA-093":["객체 메서드로 점수 변경","클래스·객체·컬렉션",2],"JAVA-094":["private 필드와 getter","클래스·객체·컬렉션",2],"JAVA-095":["생성한 객체 수 세기","클래스·객체·컬렉션",2],"JAVA-096":["ArrayList에 점수 저장","클래스·객체·컬렉션",2],"JAVA-097":["ArrayList 합계 계산","클래스·객체·컬렉션",2],"JAVA-098":["ArrayList에서 값 검색","클래스·객체·컬렉션",2],"JAVA-099":["학생 객체 목록 평균","클래스·객체·컬렉션",2],"JAVA-100":["도서 대출 가능 여부","클래스·객체·컬렉션",2],"LINUX-001":["프로젝트 폴더와 빈 파일 만들기","파일·디렉터리",0],"LINUX-002":["파일을 만들고 접근 권한 설정하기","파일 권한",0],"LINUX-003":["현재 위치 확인하기","디렉터리 탐색",0],"LINUX-004":["현재 디렉터리의 파일·폴더 확인","디렉터리 탐색",0],"LINUX-005":["숨김 파일 포함하여 목록 확인","디렉터리 탐색",0],"LINUX-006":["파일 종류 기호 확인하기","디렉터리 탐색",0],"LINUX-007":["상세 파일 정보 읽기","파일 속성",0],"LINUX-008":["한 단계 상위로 이동하기","디렉터리 탐색",0],"LINUX-009":["홈 디렉터리로 이동하기","디렉터리 탐색",0],"LINUX-010":["새 폴더 만들기","디렉터리 생성",0],"LINUX-011":["Vim으로 빈 텍스트 파일 저장하기","문서 편집",0],"LINUX-012":["빈 폴더 삭제하기","디렉터리 삭제",0],"LINUX-013":["텍스트 파일 내용 확인하기","파일 내용",0],"LINUX-014":["텍스트 파일 복사하기","파일 복사",0],"LINUX-015":["파일 이름 바꾸기","파일 이동",0],"LINUX-016":["폴더 자체의 상세 정보 확인","디렉터리 정보",1],"LINUX-017":["파일의 마지막 일곱 줄 확인","파일 내용",1],"LINUX-018":["검색 결과의 행 번호 함께 보기","파일 검색",1],"LINUX-019":["내 계정이 소유한 파일 찾기","파일 검색",1],"LINUX-020":["명령어가 저장된 위치 확인","파일 위치",1],"LINUX-021":["심볼릭 링크 생성과 원본 파일 비교","파일 링크",1],"LINUX-022":["하드 링크와 심볼릭 링크 비교하기","파일 링크",1],"LINUX-023":["문장 입력 후 저장하기","Vim 문서 편집",1],"LINUX-024":["특정 행 삭제하기","Vim 문서 편집",1],"LINUX-025":["파일 전체 문자열 바꾸기","Vim 문서 편집",1],"LINUX-026":["기호 모드로 쓰기 권한 제거","파일 권한",1],"LINUX-027":["그룹에 두 가지 권한 추가","파일 권한",1],"LINUX-028":["기본 권한 마스크 문자로 확인","파일 권한",1],"LINUX-029":["줄바꿈 없이 문자열 출력하기","셸 출력",1],"LINUX-030":["정수와 줄바꿈 형식 지정","셸 출력",1],"LINUX-031":["변숫값과 문자 그대로 출력 비교","셸 특수문자",1],"LINUX-032":["출력을 파일에 저장하기","셸 리다이렉션",1],"LINUX-033":["기존 파일 끝에 내용 추가","셸 리다이렉션",1],"LINUX-034":["명령어 별명 설정과 확인","셸 에일리어스",1],"LINUX-035":["세 가지 명령을 차례로 실행","셸 명령 연결",1],"LINUX-036":["현재 터미널 프로세스 상세 보기","프로세스",1],"LINUX-037":["시스템 전체 프로세스 자세히 보기","프로세스",1],"LINUX-038":["bash 프로세스 이름 함께 검색","프로세스",1],"LINUX-039":["CPU·메모리 사용량 함께 확인","프로세스",1],"LINUX-040":["파일 시스템의 남은 공간 확인","디스크",1],"LINUX-041":["파일 시스템 유형과 폴더 사용량 비교","디스크 종합",2],"LINUX-042":["전체 목록에서 특정 이름의 프로세스 찾기","프로세스 종합",2],"LINUX-043":["예정된 시스템 재시작 취소하기","시스템 종료",2],"LINUX-044":["패키지 검색 후 의존성 확인","패키지 관리",2],"LINUX-045":["디렉터리를 묶고 목록 확인하기","파일 아카이브",2],"LINUX-046":["기존 아카이브 파일 추출하기","파일 아카이브",2],"LINUX-047":["압축 후 압축 파일의 내용 확인","파일 압축",2],"LINUX-048":["로그인 사용자와 소속 그룹 확인","사용자 정보",2],"LINUX-049":["현재 예약된 반복 작업 확인","작업 예약",2],"LINUX-050":["사용자 생성 기본 설정 확인","사용자 계정",2],"PY-001":["두 정수의 합","입출력·변수",0],"PY-002":["Hello World 출력","입력·출력",0],"PY-003":["문자열 두 줄 출력","입력·출력",0],"PY-004":["정수 그대로 출력","입력·출력",0],"PY-005":["실수 둘째 자리 출력","입력·출력",0],"PY-006":["정수 두 개 줄바꿈 출력","입력·출력",0],"PY-007":["문자 한 글자 출력","입력·출력",0],"PY-008":["세 정수의 합","입력·출력",0],"PY-009":["이름 한 단어 인사","입력·출력",0],"PY-010":["정수와 문자 함께 출력","입력·출력",0],"PY-011":["정수 제곱 계산","변수·자료형·연산",0],"PY-012":["정수 합·차·곱","변수·자료형·연산",0],"PY-013":["정수 몫과 나머지","변수·자료형·연산",0],"PY-014":["직사각형 넓이·둘레","변수·자료형·연산",0],"PY-015":["삼각형 넓이","변수·자료형·연산",0],"PY-016":["섭씨를 화씨로","변수·자료형·연산",0],"PY-017":["초를 시·분·초로","변수·자료형·연산",0],"PY-018":["임시 변수로 값 교환","변수·자료형·연산",0],"PY-019":["1 증가·1 감소","변수·자료형·연산",0],"PY-020":["복합 대입 연산 순서","변수·자료형·연산",0],"PY-021":["양수·음수·0 판별","조건문",0],"PY-022":["두 정수 큰 값","조건문",0],"PY-023":["세 정수 최댓값","조건문",0],"PY-024":["홀짝 판별","조건문",0],"PY-025":["점수 등급 판별","조건문",0],"PY-026":["윤년 판별","조건문",0],"PY-027":["나이에 따른 구분","조건문",0],"PY-028":["3과 5의 공배수","조건문",0],"PY-029":["두 값 대소 비교","조건문",0],"PY-030":["사칙연산 메뉴","조건문",0],"PY-031":["1~100 범위 확인","조건문",0],"PY-032":["영문 대문자 확인","조건문",0],"PY-033":["네 정수 최솟값","조건문",0],"PY-034":["월별 일수 계산","조건문",0],"PY-035":["구매 금액 할인","조건문",0],"PY-036":["1부터 N까지 출력","반복문",0],"PY-037":["N부터 1까지 출력","반복문",0],"PY-038":["짝수 모두 출력","반복문",0],"PY-039":["3의 배수 출력","반복문",0],"PY-040":["홀수 합계","반복문",0],"PY-041":["1부터 N까지의 합","반복문",0],"PY-042":["팩토리얼 계산","반복문",0],"PY-043":["거듭제곱 반복 계산","반복문",0],"PY-044":["특정 단 구구단","반복문",0],"PY-045":["2~9단 전체 구구단","반복문",0],"PY-046":["별 직사각형 출력","반복문",0],"PY-047":["왼쪽 정렬 별 삼각형","반복문",0],"PY-048":["역삼각형 출력","반복문",0],"PY-049":["정수 자릿수 계산","반복문",0],"PY-050":["정수 숫자 뒤집기","반복문",0],"PY-051":["각 자리 숫자 합","반복문",1],"PY-052":["소수 판별","반복문",1],"PY-053":["약수 개수 계산","반복문",1],"PY-054":["최대공약수","반복문",1],"PY-055":["최소공배수","반복문",1],"PY-056":["정수 5개 리스트 합계","리스트 기초",0],"PY-057":["정수 5개 평균","리스트 기초",1],"PY-058":["리스트 최댓값·최솟값","리스트 기초",1],"PY-059":["짝수 원소 개수","리스트 기초",1],"PY-060":["리스트 역순 출력","리스트 기초",1],"PY-061":["첫 등장 위치 찾기","리스트 기초",1],"PY-062":["리스트 값 치환","리스트 기초",1],"PY-063":["인접 원소 차이","리스트 기초",1],"PY-064":["버블 정렬","리스트 기초",1],"PY-065":["2×3 행렬 행별 합","리스트 기초",1],"PY-066":["문자 코드 확인","문자열 기초",1],"PY-067":["소문자 대문자 변환","문자열 기초",1],"PY-068":["숫자 문자 검사","문자열 기초",1],"PY-069":["문자열 그대로 출력","문자열 기초",1],"PY-070":["문자열 길이 직접 세기","문자열 기초",1],"PY-071":["리스트 앞 3개 추출","리스트·튜플 응용",1],"PY-072":["마지막 두 원소 출력","리스트·튜플 응용",1],"PY-073":["append로 목록 늘리기","리스트·튜플 응용",1],"PY-074":["sorted로 새 리스트 정렬","리스트·튜플 응용",1],"PY-075":["리스트 얕은 복사와 별칭","리스트·튜플 응용",1],"PY-076":["튜플 원소 읽기","리스트·튜플 응용",1],"PY-077":["튜플 언패킹","리스트·튜플 응용",1],"PY-078":["리스트 컴프리헨션 제곱","리스트·튜플 응용",1],"PY-079":["리스트 컴프리헨션 짝수","리스트·튜플 응용",1],"PY-080":["sort로 원본 리스트 정렬","리스트·튜플 응용",1],"PY-081":["딕셔너리 키로 점수 조회","딕셔너리·집합",1],"PY-082":["문자 빈도 딕셔너리","딕셔너리·집합",1],"PY-083":["딕셔너리 값 변경","딕셔너리·집합",1],"PY-084":["딕셔너리 최고점 학생","딕셔너리·집합",1],"PY-085":["딕셔너리 키 사전순 출력","딕셔너리·집합",1],"PY-086":["집합으로 중복 제거 개수","딕셔너리·집합",2],"PY-087":["두 집합 교집합","딕셔너리·집합",2],"PY-088":["두 집합 합집합","딕셔너리·집합",2],"PY-089":["두 집합 차집합","딕셔너리·집합",2],"PY-090":["문자 빈도 최댓값","딕셔너리·집합",2],"PY-091":["정수 제곱 함수","함수·종합 활용",2],"PY-092":["두 정수 최댓값 함수","함수·종합 활용",2],"PY-093":["짝수 판별 함수","함수·종합 활용",2],"PY-094":["1부터 N 합 함수","함수·종합 활용",2],"PY-095":["팩토리얼 함수","함수·종합 활용",2],"PY-096":["최대공약수 함수","함수·종합 활용",2],"PY-097":["리스트 합계 함수","함수·종합 활용",2],"PY-098":["리스트 복사 후 변경 함수","함수·종합 활용",2],"PY-099":["함수 분리 계산기","함수·종합 활용",2],"PY-100":["점수 목록 종합 분석","함수·종합 활용",2],"SQL-001":["전체 학생 조회","SELECT",0],"SQL-002":["학생 이름과 점수","SELECT",0],"SQL-003":["상품명과 가격","SELECT",0],"SQL-004":["80점 이상 학생","SELECT",0],"SQL-005":["1학년 학생","SELECT",0],"SQL-006":["품절 상품","SELECT",0],"SQL-007":["둘 이상의 조건","SELECT",0],"SQL-008":["저렴하거나 품절","SELECT",0],"SQL-009":["범위 검색","SELECT",0],"SQL-010":["분류 선택","SELECT",0],"SQL-011":["전자 제품 제외","SELECT",0],"SQL-012":["이름 접두어 검색","SELECT",0],"SQL-013":["이메일 미등록","SELECT",0],"SQL-014":["성적 등록 학생","SELECT",0],"SQL-015":["상품 분류 중복 제거","SELECT",0],"SQL-016":["가격 오름차순","SELECT",1],"SQL-017":["점수 내림차순","SELECT",1],"SQL-018":["상위 3개 고가 상품","SELECT",1],"SQL-019":["전체 학생 수","SELECT",1],"SQL-020":["등록된 점수 수","SELECT",1],"SQL-021":["상품 총재고","SELECT",1],"SQL-022":["평균 점수","SELECT",1],"SQL-023":["가격 범위","SELECT",1],"SQL-024":["학년별 인원","SELECT",1],"SQL-025":["분류별 총재고","SELECT",1],"SQL-026":["인원이 많은 학년","SELECT",1],"SQL-027":["분류별 평균 가격","SELECT",1],"SQL-028":["재고 금액 계산","SELECT",1],"SQL-029":["재고 상태 표시","SELECT",1],"SQL-030":["미등록 점수 대체","SELECT",1],"SQL-031":["학생과 학과 연결","SELECT",2],"SQL-032":["모든 학생과 학과","SELECT",2],"SQL-033":["학과별 학생 수","SELECT",2],"SQL-034":["평균보다 높은 점수","SELECT",2],"SQL-035":["최고가 상품","SELECT",2],"SQL-036":["학생 없는 학과","SELECT",2],"SQL-037":["상품명 글자 수","SELECT",2],"SQL-038":["전자 재고 합계","SELECT",2],"SQL-039":["평균 점수 이상 학년","SELECT",2],"SQL-040":["가격순 두 번째부터","SELECT",2],"SQL-041":["학생 한 명 추가","INSERT",0],"SQL-042":["상품 한 개 추가","INSERT",0],"SQL-043":["열 지정 삽입","INSERT",0],"SQL-044":["기본 재고로 등록","INSERT",0],"SQL-045":["이메일 NULL 학생 등록","INSERT",0],"SQL-046":["미배정 학생 추가","INSERT",0],"SQL-047":["상품 재고 0 등록","INSERT",0],"SQL-048":["학생 두 명 등록","INSERT",0],"SQL-049":["상품 두 개 등록","INSERT",1],"SQL-050":["학과 등록","INSERT",1],"SQL-051":["이메일 포함 학생","INSERT",1],"SQL-052":["성적 미입력 학생","INSERT",1],"SQL-053":["고득점 학생 보관","INSERT",1],"SQL-054":["1학년 학생 보관","INSERT",1],"SQL-055":["성적 누락 보관","INSERT",1],"SQL-056":["품절 상품 보관","INSERT",1],"SQL-057":["고가 상품 보관","INSERT",2],"SQL-058":["문구 상품 보관","INSERT",2],"SQL-059":["재고 충분한 상품 보관","INSERT",2],"SQL-060":["학과 배정 학생 보관","INSERT",2],"SQL-061":["학생 점수 수정","UPDATE",0],"SQL-062":["상품 가격 변경","UPDATE",0],"SQL-063":["학생 이메일 등록","UPDATE",0],"SQL-064":["상품 재고 입고","UPDATE",0],"SQL-065":["상품 출고","UPDATE",0],"SQL-066":["학년 변경","UPDATE",0],"SQL-067":["학과와 점수 함께 변경","UPDATE",0],"SQL-068":["분류와 가격 함께 수정","UPDATE",0],"SQL-069":["문구 가격 인상","UPDATE",1],"SQL-070":["전자 제품 할인","UPDATE",1],"SQL-071":["품절 재고 채우기","UPDATE",1],"SQL-072":["낮은 점수 보정","UPDATE",1],"SQL-073":["미등록 점수 입력","UPDATE",1],"SQL-074":["이메일 정보 삭제","UPDATE",1],"SQL-075":["미배정 학과 학생 배정","UPDATE",1],"SQL-076":["조건부 가격 조정","UPDATE",1],"SQL-077":["특정 학년 고득점 보정","UPDATE",2],"SQL-078":["두 분류 재고 추가","UPDATE",2],"SQL-079":["전체 상품 재고 초기화","UPDATE",2],"SQL-080":["평균 이하 학생 점수 보정","UPDATE",2],"SQL-081":["학생 한 명 삭제","DELETE",0],"SQL-082":["상품 한 개 삭제","DELETE",0],"SQL-083":["품절 상품 삭제","DELETE",0],"SQL-084":["낮은 점수 학생 삭제","DELETE",0],"SQL-085":["미등록 이메일 학생 삭제","DELETE",0],"SQL-086":["미배정 학생 삭제","DELETE",0],"SQL-087":["문구 상품 삭제","DELETE",0],"SQL-088":["고가 상품 삭제","DELETE",0],"SQL-089":["특정 학년과 점수","DELETE",1],"SQL-090":["저가 품절 상품 삭제","DELETE",1],"SQL-091":["두 학생 삭제","DELETE",1],"SQL-092":["두 분류 삭제","DELETE",1],"SQL-093":["점수 범위 학생 삭제","DELETE",1],"SQL-094":["학생 이름 패턴 삭제","DELETE",1],"SQL-095":["상품명 패턴 삭제","DELETE",1],"SQL-096":["재고가 있는 전자 제품 삭제","DELETE",1],"SQL-097":["평균보다 저렴한 상품 삭제","DELETE",2],"SQL-098":["소속 학생 없는 학과 삭제","DELETE",2],"SQL-099":["낮은 점수 또는 미등록","DELETE",2],"SQL-100":["실습 상품 전체 삭제","DELETE",2]};
+const RLEVELS = ["입문", "기초 응용", "종합 활용"];   // 실제 난이도 이름
+const ALL = [];
+for (let l = 0, bit = 0; l < 5; l++) {
+  const n = PER_LANG[l];
+  for (let i = 1; i <= n; i++) {
+    const tt0 = TITLES[`${PREFIX[l]}-${String(i).padStart(3, "0")}`];
+    const lvl = tt0 ? tt0[2] : i <= Math.floor(n * 0.4) ? 0 : i <= Math.floor(n * 0.78) ? 1 : 2;   // 실제 난이도(없으면 번호로 어림)
+    ALL.push({ bit: bit++, id: `${PREFIX[l]}-${String(i).padStart(3, "0")}`, lang: l, level: lvl, topic: TOPICS[l][lvl] }); { const x = ALL[ALL.length - 1], tt = TITLES[x.id]; x.title = tt ? tt[0] : x.topic; x.tag = tt ? tt[1] : x.topic; x.rlv = tt ? tt[2] : x.level; }
+  }
+}
+const MODES = {
+  42: { period: "2026.09.04 — 104일 · 42문제", bits: [0,4,13,20,27,35,43,55,62,67,73,81,90,97, 100,114,123,139,157,171,184,192, 200,217,228,244,258,266,273,282,293, 300,311,323,334,345,364,383, 400,413,422,435] },
+  450: { period: "2026.03.02 — 290일 · 450문제", bits: ALL.map(x => x.bit) },
+  10: { period: "2026.11.20 — 27일 · 10문제", bits: [0,11,44,79, 100,154, 200,243, 300, 400] }
+};
+
+/* ───────── 주소 옵션 ───────── */
+const Q = new URLSearchParams(location.search);
+let mode = MODES[Q.get("mode")] ? Q.get("mode") : "42";
+let variant = (Q.get("rise") || "A").toUpperCase() === "B" ? "B" : "A";
+const EMBED = Q.has("embed");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SKIP0 = Math.max(0, parseFloat(Q.get("skip")) || 0) || (EMBED && REDUCED ? 13 : 0);   // 움직임 줄이기 설정이면 완성된 하늘부터
+const FREEZE = Q.has("freeze") ? parseFloat(Q.get("freeze")) : null;
+if (Q.has("clean")) document.documentElement.classList.add("clean");
+const FLOW = Q.has("flow");
+const BLOOM = Q.has("bloom") ? parseFloat(Q.get("bloom")) : .10;
+if (Q.has("full") || FLOW) document.documentElement.classList.add("full");
+if (FLOW) document.documentElement.classList.add("clean");
+if (EMBED) document.documentElement.classList.add("full", "clean", "embed");
+
+/* ───────── 도우미 ───────── */
+const $ = id => document.getElementById(id);
+const ko = str => String(str).replace(/[가-힣]+/g, m => `<span class="ko">${m}</span>`);   // 한글 덩어리만 자간 없는 글꼴로
+const stage = $("stage"), glHost = $("gl"), hud = $("hud"), tip = $("tip"), tipName = $("tipName"), tipRange = $("tipRange"), tipCur = $("tipCur"), fpsEl = $("fps");
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const ss = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const gauss = r => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2831853 * r());
+
+/* ───────── 셰이더 ───────── */
+const NOISE = `
+float hash(vec3 p){ p=fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x), mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x), mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y), f.z); }
+float fbm(vec3 p){ float v=0.,a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.03+vec3(1.7); a*=.5; } return v; }`;
+
+/* 하늘 바탕: 거의 검은 천정, 지평선 대기광, 먼지띠가 있는 은하수 */
+const SKY_VS = `varying vec3 vDir; uniform vec2 uTan;
+void main(){ vDir = transpose(mat3(viewMatrix)) * vec3(position.x*uTan.x, position.y*uTan.y, -1.); gl_Position = vec4(position.xy, 1., 1.); }`;
+const SKY_FS = `precision highp float; varying vec3 vDir; uniform float uSky,uHz,uTown; uniform vec3 uMW, uCore, uHor; ${NOISE}
+void main(){
+  vec3 d=normalize(vDir); float el=d.y;
+  vec3 zen=vec3(.0007,.0009,.0021);
+  vec3 col=mix(uHor*.62*uHz, zen, smoothstep(0.,.20,el));
+  col+=vec3(.0080,.0110,.0200)*uHz*exp(-max(el,0.)*13.)+vec3(.0060,.0055,.0070)*uHz*exp(-max(el,0.)*34.);              // 지평선 위로 번지는 옅은 푸른 대기
+  col+=vec3(.010,.0052,.0022)*uTown*exp(-max(el,0.)*22.);               // 마을 불빛이 지평선에 비친 따뜻한 띠
+  if(el<0.) col=uHor*.62*uHz;
+  float b=dot(d,uMW), band=exp(-b*b*15.);
+  float cf=pow(max(dot(d,uCore),0.),5.);
+  float n1=fbm(d*2.4), n2=fbm(d*5.8+3.), n3=fbm(d*13.+9.);
+  float g=band*(.12+1.25*n1)*(.55+.7*n2)*(.45+1.6*cf);
+  float lane=smoothstep(.46,.70,fbm(d*4.6+11.))*exp(-pow((b-.035)*8.,2.));
+  g*=1.-.42*lane;                                                   // 은하수 가운데를 가르는 어두운 먼지띠
+  g*=1.-.55*smoothstep(.5,.78,n3)*band;
+  vec3 mwc=mix(vec3(.40,.52,.95), vec3(.58,.66,.92), clamp(cf*1.4,0.,1.));
+  col+=mwc*pow(g,1.15)*.011*uSky*smoothstep(-.02,.2,el);
+  col+=vec3(.20,.10,.35)*band*smoothstep(.55,.85,n1)*.0035*uSky;    // 아주 옅은 보라 성운기
+  gl_FragColor=vec4(max(col,0.),1.);
+}`;
+
+/* 배경 별: 대부분 흐리고 작음, 밝은 별은 드묾 */
+const STAR_VS = `attribute float aSize,aTw; attribute vec3 aColor; uniform float uTime,uPx,uSky; varying vec3 vC; varying float vS;
+void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv;
+  float tw=1.+aTw*.08*sin(uTime*(1.1+fract(aTw*37.)*2.3)+aTw*91.);
+  vC=aColor*tw*uSky; vS=aSize*uPx; gl_PointSize=vS; }`;
+const STAR_FS = `precision highp float; varying vec3 vC; varying float vS;
+void main(){ float d=length(gl_PointCoord-.5)*vS; float s=.42+vS*.075;
+  float a=exp(-d*d/(2.*s*s))+.05*exp(-d*.9)*step(4.5,vS);
+  gl_FragColor=vec4(vC*a,1.); }`;
+
+/* 땅: 아주 어두운 들판, 멀수록 대기 색으로 */
+const GROUND_VS = `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const GROUND_FS = `precision highp float; varying vec3 vW; uniform vec3 uCam,uHor; uniform float uGF,uHzG; ${NOISE}
+void main(){ float dist=length(vW.xz-uCam.xz); float n=fbm(vec3(vW.xz*.006,1.3));
+  vec3 g=vec3(.0012,.0018,.0032)*(.75+.35*n);
+  float f=1.-exp(-dist*.0011);
+  vec3 gc=mix(g,uHor*.62,f*f)+vec3(.0080,.0110,.0200)*pow(f,2.6)*.9+vec3(.0060,.0055,.0070)*pow(f,9.);   // 지평선 쪽으로 갈수록 하늘의 옅은 빛과 이어짐
+  gl_FragColor=vec4(mix(gc,uHor*.62*uHzG,uGF),1.); }`;   // 올라가면 땅이 하늘 아랫부분 색으로 녹아듦
+
+/* 땅의 불빛 (마을) */
+const LIGHT_VS = `attribute vec3 aColor; attribute float aSeed; uniform float uPx,uTime,uVis,uShrink; varying vec3 vC; varying float vS;
+void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); float dist=-mv.z; gl_Position=projectionMatrix*mv;
+  vS=max(.9,clamp(260./dist,1.1,4.4)*uShrink)*uPx; float fog=exp(-dist*.0011);
+  vC=aColor*fog*(.88+.12*sin(uTime*(.6+aSeed*2.)+aSeed*50.))*uVis; gl_PointSize=vS; }`;
+const GHOST_VS = `attribute float aCon,aB,aSize,aD; uniform float uCon,uK,uPx,uS,uZT; varying vec3 vC; varying float vS;
+void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); float on=(1.-step(.5,abs(aCon-uCon)))*smoothstep(aD,aD+.25,uZT); vC=vec3(.60,.65,.76)*aB*uK*on; vS=aSize*uPx*uS; gl_PointSize=vS; }`;
+const GLINE_VS = `attribute float aCon,aD; attribute vec3 aFrom; uniform float uCon,uK,uZT; varying float vA;
+void main(){ float k=clamp((uZT-aD)/.30,0.,1.); k=k*k*(3.-2.*k); gl_Position=projectionMatrix*modelViewMatrix*vec4(mix(aFrom,position,k),1.); vA=uK*(1.-step(.5,abs(aCon-uCon)))*step(.001,k); }`;
+const GLINE_FS = `precision highp float; varying float vA; void main(){ gl_FragColor=vec4(vec3(.60,.65,.76)*.34*vA,1.); }`;
+const SOFT_FS = `precision highp float; varying vec3 vC; varying float vS;
+void main(){ float d=length(gl_PointCoord-.5)*vS; float s=.45+vS*.08; gl_FragColor=vec4(vC*exp(-d*d/(2.*s*s)),1.); }`;
+
+/* 올라갈 때 스쳐 내려가는 공기 속 티끌 (A만) */
+const MOTE_VS = `attribute float aB; uniform float uPx,uVis; varying vec3 vC; varying float vS;
+void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); float dist=-mv.z; gl_Position=projectionMatrix*mv;
+  vS=clamp(30./max(dist,.1),1.4,6.)*uPx; vC=vec3(.62,.72,.95)*aB*uVis*smoothstep(.5,2.5,dist); gl_PointSize=vS; }`;
+
+/* 지나가는 엷은 구름층 (A만): 카메라가 그 높이 근처일 때만 보임 */
+const HAZE_FS = `precision highp float; varying vec3 vW; uniform float uCamY,uY,uVis,uTime; uniform vec3 uCam; ${NOISE}
+void main(){ vec2 q=vW.xz*.026+vec2(uTime*.05,0.);
+  float n=fbm(vec3(q,uY))*.62+fbm(vec3(q*2.9+5.,1.3))*.38;
+  float cover=smoothstep(.30,.56,n);
+  float above=smoothstep(uY+.3,uY+3.5,uCamY);                       // 위에서 내려다볼 때만 보임
+  float dist=length(vW.xz-uCam.xz), far=smoothstep(30.,420.,dist);
+  vec3 c=mix(vec3(.006,.007,.012), vec3(.100,.125,.190), far)*(.45+1.1*n);   // 발밑은 어둡고 멀리는 밝은 가장자리
+  c+=vec3(.254,.292,.392)*.5*smoothstep(.60,.80,n)*(1.-far*.6);                 // 가까운 구름 봉우리에 달빛
+  c+=vec3(.254,.292,.392)*.5*exp(-pow((dist-150.)/40.,2.))*exp(-pow((vW.x-uCam.x)/(dist*.42),2.))*smoothstep(.40,.66,n);   // 달빛 띠 하나
+  gl_FragColor=vec4(c, cover*above*exp(-dist/1700.)*uVis*.96); }`;
+const WISP_VS = `varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
+const WISP_FS = `precision highp float; varying vec2 vUv; uniform float uScroll,uAmt,uFog,uAsp,uEdge,uVeil; uniform vec2 uBead; ${NOISE}
+// 구름 한 겹: 또렷한 가장자리, 어두운 몸통, 위쪽 가장자리만 달빛. 오직 아래로만 흐름
+float fbm3(vec3 p){ float v=0.,a=.5; for(int i=0;i<3;i++){ v+=a*noise(p); p=p*2.03+vec3(1.7); a*=.5; } return v/.875; }   // 구름 전용 3겹(가벼움)
+float dens(vec2 q, float seed){ return fbm3(vec3(q,seed))*.70+noise(vec3(q*3.1+3.,seed+4.))*.20+noise(vec3(q*7.3+1.,seed+8.))*.10; }
+vec4 layer(vec2 u, float sc, float sp, float seed){
+  vec2 q=vec2(u.x*sc*.38, u.y*sc*1.5+uScroll*sp*1.6);   // 옆으로 4배쯤 넓은 덩어리
+  vec2 w=vec2(noise(vec3(q*.9,seed+11.))+.5*noise(vec3(q*1.9,seed+13.)), noise(vec3(q*.9+5.2,seed+17.))+.5*noise(vec3(q*1.9+2.,seed+19.)))/1.5-.5; q+=w*.50;   // 결을 한 번만 비틀어(가벼운 잡음 두 겹) 위아래에 같이 씀
+  float n=dens(q,seed), nA=dens(q+vec2(0.,.06),seed);
+  float d=smoothstep(.45,.56,n);
+  float top=clamp((n-nA)*7.,0.,1.), under=clamp((nA-n)*7.,0.,1.);   // 위가 옅어지는 곳 = 윗면(밝게), 위가 짙어지는 곳 = 아랫면(어둡게)
+  vec3 base=vec3(.0040,.0050,.0080);
+  vec3 col=base*(1.-.65*under)+vec3(.085,.100,.142)*top+vec3(.190,.222,.300)*clamp((d-smoothstep(.45,.56,nA))*1.6,0.,1.);
+  return vec4(col, d);
+}
+void main(){ vec2 u=vec2(vUv.x*uAsp, vUv.y); vec3 cp=vec3(0.); float a=0.;
+  vec4 L; float la;
+  if(uAmt>.003){
+  L=layer(u+vec2(1.3,0.),.80,.62,3.7); la=L.a*.46*uAmt; cp=L.rgb*la; a=la;                               // 먼 겹 (느림)
+  L=layer(u+vec2(5.,0.),1.00,1.25,8.1);     la=L.a*.56*uAmt; cp=cp*(1.-la)+L.rgb*la; a=a*(1.-la)+la;                 // 가운데 겹
+  L=layer(u+vec2(9.,0.),.67,2.5,5.3);       la=L.a*.66*uAmt; cp=cp*(1.-la)+L.rgb*1.2*la; a=a*(1.-la)+la;
+  }
+  if(uFog+uVeil>.003){                 // 가까운 겹 (2.5배 빠름)
+  // 구름 속: 세로로 길게 늘어난 결 + 덩어리. 화면 안에서 밝기가 30% 넘게 차이 남
+  float st=fbm(vec3(u.x*1.7, u.y*1.0+uScroll*5.0, 2.2)), bl=fbm(vec3(u.x*4.6+2., u.y*4.6+uScroll*3.0, 6.6));
+  float cen=mix(.55, 1., 1.-smoothstep(.15,.72,length(vUv-.5)*1.25));
+  float eN=vUv.y+(noise(vec3(u.x*1.2, 6.3, 2.2))-.5)*.17+(noise(vec3(u.x*1.9, 1.7, 4.4))-.5)*.15+(noise(vec3(u.x*4.4, 3.1, 9.2))-.5)*.07+(noise(vec3(u.x*9.5, 7.7, 2.6))-.5)*.03;   // 덩어리진 윗면(세 겹 물결)   // 60~140px 물결만 (잔 가시 없음)   // 울퉁불퉁한 구름 윗면
+  float below=smoothstep(uEdge+.012, uEdge-.018, eN);                                                            // 윗면 아래쪽만 구름
+  float fa=uFog*below*clamp(.58+(bl-.5)*1.5+(st-.5)*.5,0.,1.);
+  vec3 fc=mix(vec3(.005,.006,.009), vec3(.019,.022,.031), clamp(.20+st*.75+(bl-.5)*.9,0.,1.))*cen;
+  float dd=uEdge-eN; fc=mix(vec3(.026,.030,.041), vec3(.0065,.0075,.010), smoothstep(.0, .24, dd))*(.70+.6*bl);   // 위는 달빛 받은 몸통, 약 200px 아래로 어두워짐                                   // 봉우리에서 아래로 갈수록 어둡게
+  fc+=vec3(.270,.305,.390)*exp(-max(dd-.006,0.)/.05)*smoothstep(-.006,.012,dd)*(.55+.7*noise(vec3(u.x*6.,4.1,1.)))*step(uEdge,1.05);   // 달빛 테두리: 봉우리 끝이 가장 밝고 약 40px 안쪽으로 번짐   // 윗가장자리 달빛 (밝기 0.35 이하, 고르지 않게)   // 윗면 가장자리에 달빛
+  float sv=fbm(vec3(u.x*2.2, u.y*1.6+uScroll*9.0, 5.1)); float vl=uVeil*clamp(.55+(sv-.5)*1.6,0.,1.); vec3 vc=mix(vec3(.0045,.0052,.0068), vec3(.0068,.0076,.0100), sv);
+  cp=cp*(1.-vl)+vc*vl; a=a*(1.-vl)+vl;
+  cp=cp*(1.-fa)+fc*fa; a=a*(1.-fa)+fa;
+  }
+  gl_FragColor=vec4(cp, a); }`;   // 미리 곱한 색: 절반 해상도 판에 그린 뒤 붙임
+
+/* 구슬 구: 450개 자리 + 촘촘한 먼지 껍질. 표면이 천천히 일렁임 */
+const ORB_VS = `attribute vec3 aDir,aColor; attribute float aRad,aSize,aSeed,aBead;
+uniform float uTime,uRot,uR,uSq,uBurst,uIn,uPx,uFall,uOut,uSpread,uKeep; uniform vec3 uC; varying vec3 vC; varying float vS; ${NOISE}
+void main(){ float c=cos(uRot), s=sin(uRot); vec3 d=vec3(aDir.x*c+aDir.z*s, aDir.y, -aDir.x*s+aDir.z*c);
+  float n=noise(d*2.3+vec3(0.,uTime*.35,uTime*.12));
+  float e=1.-pow(1.-uBurst,3.);
+  float r=uR*(aRad+(n-.5)*.17*(1.-aBead))*(1.-uSq*.08)*(1.+e*(.5+aSeed*1.7)*uSpread);
+  vec3 wp=uC+d*r; wp.y-=uFall*e*e*(.5+aSeed);
+  vec3 toCam=normalize(cameraPosition-uC);
+  float dc=dot(d,toCam); float front=(.18+.82*smoothstep(-.65,.7,dc))*(.95+1.5*pow(1.-abs(dc),2.)*(1.-aBead));
+  float fade=uIn*mix(1.-smoothstep(.0,.75,uBurst),1.,uKeep)*uOut;
+  vC=aColor*front*fade*(1.+uSq*.6);
+  vec4 mv=modelViewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mv;
+  vS=aSize*uPx*(1.+e*.8); gl_PointSize=vS; }`;
+
+/* 푼 문제의 별: 또렷한 작은 심 + 얇은 빛무리. 아주 밝은 별만 가는 십자 */
+const HERO_VS = `attribute float aSize,aBri,aSpike,aTint; attribute vec3 aColor; uniform float uPx,uS; varying vec3 vC; varying float vB,vK,vS,vT;
+void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); vS=aSize*uPx*uS; gl_PointSize=vS; vC=aColor; vB=aBri; vK=aSpike; vT=aTint; }`;
+const HERO_FS = `precision highp float; varying vec3 vC; varying float vB,vK,vS,vT; uniform float uS;
+void main(){ float S=vS/uS; vec2 p=(gl_PointCoord-.5)*S; float d=length(p);
+  float small=clamp((-vK-.5)*2.,0.,1.), kk=max(vK,0.);
+  float bead=clamp(-vK*5.,0.,1.)*(1.-small);                                  // 구슬 구 단계의 구슬
+  float core=exp(-d*d/(2.*1.30*1.30))*(1.-small*.86)*(1.-bead*.5);                                   // 하얀 점: 크기가 커져도 그대로 (별은 점이다)
+  float fall=1./(1.+pow(d/1.05,2.6));                                  // 점 바로 옆에서 급하게 어두워지는 빛
+  float halo=exp(-d/(S*.13))*.34;                                     // 아주 옅고 넓은 빛무리 (다가가면 이것만 넓어짐)
+  float sp=(exp(-abs(p.y)*1.7)*exp(-abs(p.x)/(S*.22))+exp(-abs(p.x)*1.7)*exp(-abs(p.y)/(S*.22)))*.30*kk;   // 가는 십자 빛줄기
+  vec3 c=mix(vec3(1.),vC*1.5,max(bead*.55,vT))*core*1.30 + mix(vC,vec3(1.),.18)*fall*(.82+bead*.5) + vC*(halo*(1.+bead)+sp);   // 색은 빛무리에만
+  gl_FragColor=vec4(c*vB*smoothstep(.5,.28,length(gl_PointCoord-.5)),1.); }`;
+
+const GLOW_FS = `precision highp float; varying vec2 vUv; uniform float uG;
+void main(){ float r=length(vUv-.5)*2.; vec3 c=(vec3(.0015,.0045,.016)*exp(-r*r*5.)+vec3(.003,.010,.028)*exp(-pow((r-.36)*9.,2.)))*uG; gl_FragColor=vec4(c*.5*(1.-smoothstep(.30,.42,r)),1.); }`;
+
+/* 마지막 화면 처리: 비네트 + 밝은 곳만 부드럽게 눌러 하얗게 타지 않게 + sRGB + 아주 옅은 필름 입자 */
+const FINAL = { uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uAsp: { value: 1 }, uMask: { value: new THREE.Vector4(0, 0, 0, 0) }, uMaskK: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `precision highp float; uniform sampler2D tDiffuse; uniform float uTime,uAsp,uMaskK; uniform vec4 uMask; varying vec2 vUv;
+  float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+  void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
+    vec2 q=(vUv-.5)*vec2(uAsp,1.); c*=1.-.46*smoothstep(.38,1.05,length(q*vec2(.62,1.)));
+    c=max(c,0.);
+    // 글자 뒤: 밝은 점만 눌러 글자 대비를 지킴 (어두운 하늘은 거의 그대로)
+    vec2 fp=gl_FragCoord.xy; float mk=uMaskK*smoothstep(uMask.x-40.,uMask.x+4.,fp.x)*(1.-smoothstep(uMask.z-4.,uMask.z+40.,fp.x))*smoothstep(uMask.y-40.,uMask.y+4.,fp.y)*(1.-smoothstep(uMask.w-4.,uMask.w+40.,fp.y));
+    vec3 hi=max(c-.018,0.); c=mix(c,min(c,.018+hi/(1.+hi*45.)),mk);
+    float m=max(max(c.r,c.g),c.b); const float K=.70;
+    if(m>K){ float mm=K+(1.-K)*(1.-exp(-(m-K)/(1.-K))); c*=mm/m; }
+    vec3 s=mix(c*12.92, 1.055*pow(c,vec3(1./2.4))-.055, step(.0031308,c));
+    s+=(h(gl_FragCoord.xy+fract(uTime*7.31)*91.)-.5)*(2./255.);
+    gl_FragColor=vec4(s,1.); }` };
+
+/* ───────── 장면 ───────── */
+const DEG = Math.PI / 180, FOV = 50, TANV = Math.tan(FOV / 2 * DEG);
+const EYE = -40, GROUND = -42, P0 = 9 * DEG, DOME = 50, ORB_R = 1.6, ORB_D = 7;
+const HOR = new THREE.Vector3(.0085, .0105, .0155);
+// 시간표(초). 글자가 다 보이는 때 = T.done
+const T0 = { lit0: .40, litDur: 2.70, inhale: 3.1, release: 3.55, rise: 3.5, riseDur: 3.7, look: 3.3, lookDur: 4.0, lines: 7.3, text: 8.0, done: 9.8, idle: 9.9 };
+const SLOW = 1.25, TW0 = 3.45, TW1 = T0.idle;   // A: 올라가기 시작부터 쉬기 전까지 1.25배 느리게
+const warpT = x => x < TW0 ? x : x < TW0 + (TW1 - TW0) * SLOW ? TW0 + (x - TW0) / SLOW : x - (TW1 - TW0) * (SLOW - 1);
+const unwarpT = y => y < TW0 ? y : y < TW1 ? TW0 + (y - TW0) * SLOW : y + (TW1 - TW0) * (SLOW - 1);
+let cleanup = null, firstRun = true;
+
+function run(modeKey) {
+  mode = modeKey; if (cleanup) cleanup();
+  for (const b of $("modes").children) b.classList.toggle("on", b.dataset.mode === mode);
+  for (const b of $("vars").children) b.classList.toggle("on", b.dataset.v === variant);
+  glHost.innerHTML = ""; hud.innerHTML = ""; tip.classList.remove("on");
+  const skip = firstRun ? SKIP0 : 0; firstRun = false;
+  const cfg = MODES[modeKey], solved = cfg.bits.map(b => ALL[b]), N = solved.length, solvedSet = new Set(cfg.bits);
+  const counts = [0,0,0,0,0]; solved.forEach(x => counts[x.lang]++);
+  const first = solved[0];
+  const deepest = [...solved].sort((a, b) => b.rlv - a.rlv || (b.lang === 1 ? 1 : 0) - (a.lang === 1 ? 1 : 0) || b.bit - a.bit)[0];
+  const R = rng(20261218 + N);
+  const VA = variant === "A";
+  const T = { ...T0 };
+  const P1 = (VA ? 30 : 23) * DEG, PD = -5 * DEG, PM = 13 * DEG;
+  // 카메라 자세는 시간만의 함수 (같은 시각이면 같은 화면)
+  const pitchAt = t => VA ? P0 + (P1 - P0) * ease(clamp01((t - 3.55) / .85)) : P0 + (P1 - P0) * ease(clamp01((t - 4.7) / 2.9));
+  const riseAt = t => VA ? ss(3.45, 6.75, t) : 0;   // 부드럽게 출발하되 4초쯤이면 이미 땅이 내려가 보이게   // A: 먼저 조금 올라 구가 작아지는 걸 보고, 올려다보면서 마저 올라감
+  const backAt = t => VA ? ss(3.45, 6.75, t) : 0;                                                // A: 뒤로 빠지기는 먼저 끝냄
+  const camAt = (t, out) => out.set(0, EYE + (Cf.y - EYE) * riseAt(t), Cf.z * backAt(t));
+  const rig = new THREE.Object3D(); rig.rotation.order = "YXZ";
+  const rigSkyAt = t => { camAt(t, rig.position); rig.rotation.set(P0, 0, 0); rig.updateMatrixWorld(true); return rig.matrixWorld; };   // 자리만 카메라를 따라가고 방향은 하늘에 고정
+  const rigAt = t => { camAt(t, rig.position); rig.rotation.set(pitchAt(t), 0, 0); rig.updateMatrixWorld(true); return rig.matrixWorld; };
+  const camStart = new THREE.Vector3(0, EYE, 0);
+  const Cf = VA ? new THREE.Vector3(0, 0, 26) : camStart.clone();       // 마지막 카메라 자리
+
+  let W = stage.clientWidth, H = stage.clientHeight;
+  let dpr = Math.min(devicePixelRatio || 1, 1.5);   // 2배 화면에서는 전체가 30~80ms로 끊겨 1.5배까지만
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(dpr); renderer.setSize(W, H); renderer.toneMapping = THREE.NoToneMapping; glHost.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, W / H, .1, 4000); camera.rotation.order = "YXZ";
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * dpr, H * dpr, { type: THREE.HalfFloatType, samples: 4 })); composer.setPixelRatio(dpr); composer.setSize(W, H);   // 판 크기를 받은 composer는 배율이 1이라, 배율을 넣고 CSS 크기로 다시 맞춤   // 4배 다중 표본: 비스듬한 선의 계단 현상을 없앰
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), .10, .9, .70); composer.addPass(bloom);
+  const fin = new ShaderPass(FINAL); fin.uniforms.uAsp.value = W / H; composer.addPass(fin);
+  const viewK = Math.min(1.7, Math.max(1, Math.sqrt(W * H / (728 * 640))));   // 창이 크면 별·선도 그만큼 크게
+  const add = THREE.AdditiveBlending, flat = { depthTest: false, depthWrite: false, transparent: true, blending: add };
+  const dyn = (arr, n) => { const a = new THREE.BufferAttribute(arr, n); a.setUsage(THREE.DynamicDrawUsage); return a; };
+  const geo = attrs => { const g = new THREE.BufferGeometry(); for (const k in attrs) g.setAttribute(k, attrs[k] instanceof THREE.BufferAttribute ? attrs[k] : new THREE.BufferAttribute(attrs[k][0], attrs[k][1])); return g; };
+
+  // 마지막에 하늘을 올려다봤을 때의 카메라 축
+  const F = new THREE.Vector3(0, Math.sin(P1), -Math.cos(P1)), RT = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, Math.cos(P1), Math.sin(P1));
+  const tanH0 = TANV * W / H;
+  const skyDir = (nx, ny) => F.clone().addScaledVector(RT, nx * tanH0).addScaledVector(UP, ny * TANV).normalize();   // 화면 좌표(-1..1) → 방향
+
+  /* 1) 하늘 바탕 + 은하수 */
+  const mwT = new THREE.Vector3().subVectors(skyDir(.9, .75), skyDir(-.9, -.55)).normalize();
+  const mwN = new THREE.Vector3().crossVectors(F, mwT).normalize();
+  const mwCore = skyDir(.62, -.35);
+  const skyU = { uSky: { value: .5 }, uTan: { value: new THREE.Vector2(tanH0, TANV) }, uMW: { value: mwN }, uCore: { value: mwCore }, uHor: { value: HOR }, uHz: { value: 1 }, uTown: { value: 1 } };
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, uniforms: skyU, depthTest: false, depthWrite: false }));
+  sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+
+  /* 2) 배경 별 — 흐린 별이 압도적으로 많고 밝은 별은 드묾. 색온도 여섯 단계. 은하수 쪽이 더 촘촘 */
+  const NS = 8400, sp = new Float32Array(NS * 3), sc = new Float32Array(NS * 3), ssz = new Float32Array(NS), stw = new Float32Array(NS);
+  const TEMP = [[.66,.76,1],[.82,.88,1],[1,1,1],[1,.95,.85],[1,.83,.64],[1,.70,.52]], TW = [.12,.25,.30,.17,.11,.05];
+  const v = new THREE.Vector3(), q2 = new THREE.Vector3().crossVectors(mwN, mwT).normalize();
+  for (let i = 0; i < NS; i++) {
+    do {
+      if (R() < .45) { const a = R() * 6.2831853; v.copy(mwT).multiplyScalar(Math.cos(a)).addScaledVector(q2, Math.sin(a)).addScaledVector(mwN, gauss(R) * .15).normalize(); }
+      else { const u = R() * 2 - 1, a = R() * 6.2831853, s = Math.sqrt(1 - u * u); v.set(s * Math.cos(a), u, s * Math.sin(a)); }
+    } while (v.y < -.005);
+    sp.set([v.x * 200, v.y * 200, v.z * 200], i * 3);
+    const accent = i < 11, bri = accent ? .9 + R() * .4 : Math.min(.5, .0095 * Math.pow(1 - R(), -1 / 1.4)), f = clamp01(bri / 1.4);   // 밝은 강조 별은 11개만, 나머지는 내 별보다 어둡게   // 파레토 분포: 거의 다 아주 흐리고 밝은 별은 드묾
+    let k = R(), ti = 0; while (k > TW[ti] && ti < 5) k -= TW[ti++];
+    sc.set([TEMP[ti][0] * bri, TEMP[ti][1] * bri, TEMP[ti][2] * bri], i * 3);
+    ssz[i] = 2.4 + 4.5 * Math.sqrt(f); stw[i] = bri > .08 ? R() : 0;
+  }
+  const starU = { uTime: { value: 0 }, uSky: skyU.uSky, uPx: { value: dpr } };
+  const stars = new THREE.Points(geo({ position: [sp, 3], aColor: [sc, 3], aSize: [ssz, 1], aTw: [stw, 1] }),
+    new THREE.ShaderMaterial({ vertexShader: STAR_VS, fragmentShader: STAR_FS, uniforms: starU, depthTest: true, depthWrite: false, transparent: true, blending: add }));
+  stars.frustumCulled = false; stars.renderOrder = -8; scene.add(stars);
+
+  /* 3) 땅과 마을 불빛 */
+  const groundU = { uCam: { value: new THREE.Vector3() }, uHor: { value: HOR }, uGF: { value: 0 }, uHzG: { value: 1 } };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.ShaderMaterial({ vertexShader: GROUND_VS, fragmentShader: GROUND_FS, uniforms: groundU }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND; ground.renderOrder = -9; scene.add(ground);
+  const NL = 2400 + 320, lp0 = new Float32Array(NL * 3), lc0 = new Float32Array(NL * 3), ls0 = new Float32Array(NL);
+  const towns = []; for (let i = 0; i < 46; i++) { const a = -Math.PI / 2 + (R() * 2 - 1) * 1.5, d = 70 + Math.pow(R(), 1.4) * 1100; towns.push([Math.cos(a) * d, Math.sin(a) * d, 4 + R() * 22 * (d / 500 + .4), .3 + R()]); }
+  const nearTowns = []; for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (R() * 2 - 1) * 1.0, d = 14 + R() * 60; nearTowns.push([Math.cos(a) * d, Math.sin(a) * d, 1.5 + R() * 4, 1.6 + R() * 1.6]); }
+  for (let i = 0; i < NL; i++) {
+    const src = i >= 2400 ? nearTowns : towns, tw = src[(R() * src.length) | 0], x = tw[0] + gauss(R) * tw[2], z = tw[1] + gauss(R) * tw[2];
+    lp0.set([x, GROUND + .05, z], i * 3);
+    const b = (.10 + .55 * Math.pow(R(), 3)) * tw[3], warm = R() < .82;
+    lc0.set(warm ? [b, b * .68, b * .38] : [b * .8, b * .88, b], i * 3); ls0[i] = R();
+  }
+  const lightU = { uPx: starU.uPx, uTime: starU.uTime, uVis: { value: 1 }, uShrink: { value: 1 } };
+  const lights = new THREE.Points(geo({ position: [lp0, 3], aColor: [lc0, 3], aSeed: [ls0, 1] }), new THREE.ShaderMaterial({ vertexShader: LIGHT_VS, fragmentShader: SOFT_FS, uniforms: lightU, ...flat }));
+  lights.frustumCulled = false; lights.renderOrder = -7; scene.add(lights);
+
+  /* 4) A: 올라가는 길의 티끌과 엷은 구름층 — "세상이 아래로 떨어진다"를 보여 주는 것들 */
+  const NM = 2200, mp = new Float32Array(NM * 3), mb = new Float32Array(NM);
+  for (let i = 0; i < NM; i++) { const a = R() * 6.2831853, r = 2.5 + Math.pow(R(), .7) * 24; mp.set([Math.cos(a) * r, EYE - 6 + R() * 50, Math.sin(a) * r + 10], i * 3); mb[i] = .12 + .50 * Math.pow(R(), 2); }
+  const moteU = { uPx: starU.uPx, uVis: { value: 0 } };
+  const motes = new THREE.Points(geo({ position: [mp, 3], aB: [mb, 1] }), new THREE.ShaderMaterial({ vertexShader: MOTE_VS, fragmentShader: SOFT_FS, uniforms: moteU, ...flat }));
+  motes.frustumCulled = false; motes.visible = VA; scene.add(motes);
+  const hazes = [-14].map(y => {
+    const u = { uCamY: { value: EYE }, uY: { value: y }, uVis: { value: 0 }, uTime: starU.uTime, uCam: groundU.uCam };
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.ShaderMaterial({ vertexShader: GROUND_VS, fragmentShader: HAZE_FS, uniforms: u, side: THREE.DoubleSide, ...flat, blending: THREE.NormalBlending }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y; m.visible = VA; m.renderOrder = 2; scene.add(m); return { m, u };   // 구와 마을 불빛을 덮음
+  });
+  const wispU = { uScroll: { value: 0 }, uAmt: { value: 0 }, uFog: { value: 0 }, uAsp: { value: W / H }, uEdge: { value: 1.2 }, uVeil: { value: 0 }, uBead: { value: new THREE.Vector2(.5, .6) } };
+  const wisp = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: WISP_VS, fragmentShader: WISP_FS, uniforms: wispU, ...flat, blending: THREE.NormalBlending }));
+  wisp.material.blending = THREE.NoBlending; wisp.frustumCulled = false; wisp.visible = false;
+  const wispScene = new THREE.Scene(); wispScene.add(wisp);
+  const WRS = .5, wispRT = new THREE.WebGLRenderTarget(Math.ceil(W * dpr * WRS), Math.ceil(H * dpr * WRS), { type: THREE.HalfFloatType });   // 구름은 절반 해상도
+  const wispQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: WISP_VS, fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tW; void main(){ gl_FragColor=texture2D(tW,vUv); }`, uniforms: { tW: { value: wispRT.texture } }, ...flat, blending: THREE.NormalBlending, premultipliedAlpha: true }));
+  wispQuad.frustumCulled = false; wispQuad.visible = false; wispQuad.renderOrder = 6; scene.add(wispQuad);                                // 내 별(5)보다는 뒤
+
+  /* 5) 구슬 구 — 450개 자리(피보나치 나선) + 먼지 5,400개. 경도 순서 = 문제 순서 */
+  const C = new THREE.Vector3(0, EYE + Math.sin(P0 + 7.4 * DEG) * ORB_D, -Math.cos(P0 + 7.4 * DEG) * ORB_D);
+  const fib = []; for (let i = 0; i < 450; i++) { const y = 1 - (i + .5) / 225, r = Math.sqrt(1 - y * y), a = i * 2.399963; fib.push({ d: [r * Math.cos(a), y, r * Math.sin(a)], lon: Math.atan2(r * Math.sin(a), r * Math.cos(a)) }); }
+  fib.sort((a, b) => a.lon - b.lon);
+  const langCol = HEX.map(h => new THREE.Color(h));               // sRGB 헥스 → 선형으로 바뀜
+  const ND = 9000, NO = 450 + ND, od = new Float32Array(NO * 3), oc = new Float32Array(NO * 3), orad = new Float32Array(NO), osz = new Float32Array(NO), osd = new Float32Array(NO), obd = new Float32Array(NO);
+  const deep = [.05, .12, .90], ice = [.16, .80, 1.0];
+  for (let i = 0; i < 450; i++) {
+    const hide = solvedSet.has(i);
+    od.set(fib[i].d, i * 3); oc.set(hide ? [0, 0, 0] : [.19, .27, .46], i * 3);
+    orad[i] = 1; osz[i] = 4.2; osd[i] = R(); obd[i] = 1;
+  }
+  for (let i = 450; i < NO; i++) {
+    const u = R() * 2 - 1, a = R() * 6.2831853, s = Math.sqrt(1 - u * u);
+    od.set([s * Math.cos(a), u, s * Math.sin(a)], i * 3);
+    const m = clamp01(.5 + .5 * u + gauss(R) * .18), b = .034 + .15 * Math.pow(R(), 2.0);
+    oc.set([(deep[0] + (ice[0] - deep[0]) * m) * b, (deep[1] + (ice[1] - deep[1]) * m) * b, (deep[2] + (ice[2] - deep[2]) * m) * b], i * 3);
+    orad[i] = R() < .84 ? .965 + R() * .07 : .70 + R() * .55; osz[i] = 1.3 + R() * 1.1; osd[i] = R(); obd[i] = 0;
+  }
+  const orbU = { uTime: starU.uTime, uRot: { value: 0 }, uR: { value: ORB_R }, uSq: { value: 0 }, uBurst: { value: 0 }, uIn: { value: 0 }, uPx: starU.uPx, uC: { value: C }, uFall: { value: VA ? 0 : 2.2 }, uOut: { value: 1 }, uSpread: { value: VA ? .25 : 1 }, uKeep: { value: VA ? 1 : 0 } };
+  const orb = new THREE.Points(geo({ position: [new Float32Array(NO * 3), 3], aDir: [od, 3], aColor: [oc, 3], aRad: [orad, 1], aSize: [osz, 1], aSeed: [osd, 1], aBead: [obd, 1] }),
+    new THREE.ShaderMaterial({ vertexShader: ORB_VS, fragmentShader: SOFT_FS, uniforms: orbU, ...flat }));
+  orb.frustumCulled = false; scene.add(orb);
+  const glowU = { uG: { value: 0 } };
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShaderMaterial({ vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: GLOW_FS, uniforms: glowU, ...flat }));
+  glow.position.copy(C); glow.renderOrder = -5; scene.add(glow);
+  // 켜진 구슬들의 빛이 땅에 옅게 비침 (푼 언어 색을 섞은 색)
+  const mixC = new THREE.Vector3(); counts.forEach((n, i) => mixC.add(new THREE.Vector3(langCol[i].r, langCol[i].g, langCol[i].b).multiplyScalar(n / N)));
+  const reflU = { uK: { value: 0 }, uCol: { value: mixC } };
+  const refl = new THREE.Mesh(new THREE.PlaneGeometry(30, 24), new THREE.ShaderMaterial({ vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `precision highp float; varying vec2 vUv; uniform float uK; uniform vec3 uCol; void main(){ float r=length((vUv-.5)*vec2(2.9,2.)); gl_FragColor=vec4((uCol*.88+.12)*exp(-r*r*5.5)*uK,1.); }`, uniforms: reflU, ...flat }));
+  refl.rotation.x = -Math.PI / 2; refl.position.set(C.x, GROUND + .04, C.z - 30); refl.renderOrder = -6; refl.visible = false; scene.add(refl);   // 땅에 비친 빛은 뺌: 렌즈 같은 회색 타원으로만 보였음
+
+  /* 6) 별자리 자리 — 언어 = 세로줄, 난이도 = 가로줄(심화가 가장 위). 화면 좌표로 정하고 방향으로 바꿈 */
+  const spreadK = (N < 100 ? 1.05 : 1.02), shiftX = 0;   // 적게 풀었으면 모아서, 다 풀었으면 넓게. 넓은 화면은 살짝 왼쪽으로
+  const COLX = [-.76, -.38, 0, .38, .76].map(x => x * spreadK + shiftX), ROWY = [-.20, .22, .64];
+  const colPx = .38 * W / 2, rowPx = .38 * H / 2, Spx = Math.min(colPx * .50, rowPx * .84) * (N <= 12 ? 1.4 : 1);   // 10문제처럼 적을 땐 더 크게
+  const J = rng(4242);
+  const JT = []; for (let l = 0; l < 5; l++) { const a = [0, 1, 2].map(() => [(J() - .5) * .24, (J() - .5) * .16, (J() - .5) * 2 * 12 * DEG, .8 + J() * .45]); JT.push(a); }
+  const FAMY = [.05, -.07, .03, -.05, .07];   // 언어 가족마다 높이를 조금씩 달리해 가로줄이 안 맞게
+  const rowShift = 0, cyMin = 1 - 2 * (H - 250 - Spx * .8) / H;   // 아래 글자와 겹치지 않는 가장 낮은 자리                                             // 자리 흔들기는 늘 같은 씨앗 → 볼 때마다 같은 하늘
+  // 푼 문제가 많은 쪽으로 쏠리지 않게: 별자리 가로 위치의 무게중심(별 개수로)을 화면 가운데로
+  let cwx = 0, cwn = 0; for (let l = 0; l < 5; l++) { const n = solved.filter(x => x.lang === l).length; cwx += COLX[l] * Math.sqrt(n); cwn += Math.sqrt(n); }
+  const centerShift = N < 300 && cwn ? -cwx / cwn * 1.6 + .04 : 0;
+  const cons = [];
+  for (let l = 0; l < 5; l++) for (let lv = 0; lv < 3; lv++) {
+    const def = ATLAS[l][lv], list = solved.filter(x => x.lang === l && x.level === lv);
+    if (!list.length) continue;
+    const [jx, jy, rot, csc] = JT[l][lv], kz = csc * (list.length < 8 ? 1.22 : 1);
+    const mxn = 1 - (90 + Spx * kz * .95) / (W / 2), myn = 1 - (70 + Spx * kz * .7) / (H / 2);
+    const cx = Math.max(-mxn, Math.min(mxn, COLX[l] + centerShift + jx)), cy = Math.max(cyMin, Math.min(myn, ROWY[lv] + rowShift + FAMY[l] + jy));
+    cons.push({ kz, rep: Math.min(2.6, Math.max(.8, list.length * .063)), l, lv, def, list, cx, cy, cr: Math.cos(rot), sr: Math.sin(rot), heroes: [], center: Cf.clone().addScaledVector(skyDir(cx, cy), DOME), hot: 0, fovZ: 30 });
+  }
+  const heroes = [], ghostPts = [], ghostSegs = [];
+  for (const con of cons) {
+    con.list.forEach((p, k) => {
+      const main = k < con.def.stars.length; let x, y;
+      if (main) { x = con.def.stars[k][0]; y = con.def.stars[k][1]; }
+      else { x = gauss(R) * .50; y = gauss(R) * .27; }
+      { const x0 = x; x = x0 * con.cr - y * con.sr; y = x0 * con.sr + y * con.cr; }
+      const cs = con.kz;
+      const nx = con.cx + x * cs * Spx / (W / 2), ny = con.cy + y * cs * Spx / (H / 2);
+      const h = { p, con, k, main, bright: main && con.def.bright.includes(k), target: Cf.clone().addScaledVector(skyDir(nx, ny), DOME + (R() - .5) * (main ? 3 : 8)),
+        dir: fib[p.bit].d, st: VA ? 3.80 + R() * 1.25 : T.release + .05 + R() * 1.0, dur: VA ? 1.15 + R() * .35 : 2.7 + R() * .45, v0: new THREE.Vector3(), vH: new THREE.Vector3(), seed: R(), p0: new THREE.Vector3(), ctrl: new THREE.Vector3() };
+      con.heroes.push(h); heroes.push(h);
+    });
+    { // 안 푼 문제: 별자리 뼈대의 남은 별과 선(회색) + 뒤쪽의 옅은 별. 숫자는 붙이지 않음
+      const G = rng(9000 + con.l * 3 + con.lv), cs2 = con.kz, ci2 = cons.indexOf(con), nS = con.list.length;
+      const place = (x, y, depth) => { const xr = x * con.cr - y * con.sr, yr = x * con.sr + y * con.cr; return Cf.clone().addScaledVector(skyDir(con.cx + xr * cs2 * Spx / (W / 2), con.cy + yr * cs2 * Spx / (H / 2)), DOME + depth); };
+      con.ghost = []; con.ghostP = [];
+      const unsolved = ALL.filter(x => x.lang === con.l && x.level === con.lv && !solvedSet.has(x.bit)); let ui = 0;   // 실제 안 푼 문제를 차례로 붙임
+      const g0 = .85 + con.rep + .15, depth = con.def.stars.map((_, k) => k < nS ? 0 : 1e9);   // 초록 선이 다 그려진 뒤(g0초) 시작
+      for (let it = 0; it < 12; it++) for (const [a, b] of con.def.edges) { depth[a] = Math.min(depth[a], depth[b] + 1); depth[b] = Math.min(depth[b], depth[a] + 1); }   // 푼 별에서 몇 걸음인지
+      for (let k = 0; k < depth.length; k++) if (depth[k] > 99) depth[k] = 1;
+      const STEP = .32;   // 선 한 마디가 자라는 시간
+      for (let k = nS; k < con.def.stars.length; k++) { const v = place(con.def.stars[k][0], con.def.stars[k][1], 0), pr = unsolved[ui++] || null, d = g0 + depth[k] * STEP - .06;
+        con.ghost.push(v); ghostPts.push({ v, ci: ci2, b: .95, s: 10, d }); if (pr) con.ghostP.push({ v, p: pr, d }); }
+      const starPos = k => k < nS ? con.heroes[k].target : con.ghost[k - nS];
+      for (const [a0, b0] of con.def.edges) if (a0 >= nS || b0 >= nS) { const [a, b] = depth[a0] <= depth[b0] ? [a0, b0] : [b0, a0];   // 푼 별 쪽(가까운 쪽)에서 출발
+        ghostSegs.push({ A: starPos(a), B: starPos(b), ci: ci2, d: g0 + depth[a] * STEP, cont: a < nS }); }
+      const total = ALL.filter(x => x.lang === con.l && x.level === con.lv).length, rest = Math.max(0, Math.min(34, total - Math.max(nS, con.def.stars.length)));
+      const dMax = g0 + (Math.max(...depth) + 1) * STEP;
+      for (let i = 0; i < rest; i++) { const v = place(gauss(G) * .62, gauss(G) * .36, 4 + G() * 8), pr = unsolved[ui++] || null, d = dMax + i * .015;   // 뒤쪽 옅은 별: 뼈대가 다 그려진 뒤 차례로
+        ghostPts.push({ v, ci: ci2, b: .34 + G() * .22, s: 6.5, d }); if (pr) con.ghostP.push({ v, p: pr, d }); }
+    }
+    // 다가갔을 때 별자리가 화면 너비의 약 60%가 되도록 시야각을 정함
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const h of con.heroes) { const dd = h.target.clone().sub(con.center), dx = dd.dot(RT), dy = dd.dot(UP); x0 = Math.min(x0, dx); x1 = Math.max(x1, dx); y0 = Math.min(y0, dy); y1 = Math.max(y1, dy); }
+    for (const v of con.ghost) { const dd = v.clone().sub(con.center), dx = dd.dot(RT), dy = dd.dot(UP); x0 = Math.min(x0, dx); x1 = Math.max(x1, dx); y0 = Math.min(y0, dy); y1 = Math.max(y1, dy); }
+    con.focus = con.center.clone().addScaledVector(RT, (x0 + x1) / 2).addScaledVector(UP, (y0 + y1) / 2 - (y1 - y0) * .04);   // 살짝 아래(화면 52%)에 오게
+    const rx = Math.max(1.2, (x1 - x0) / 2), ry = Math.max(1.0, (y1 - y0) / 2);
+    const dist = DOME - 20, tH = Math.max(rx / (dist * (W / H) * .60), ry / (dist * .55));   // 별자리 높이 ≈ 화면의 55%, 너비는 60%까지
+    con.fovZ = 2 * Math.atan(Math.min(Math.tan(26 * DEG), Math.max(Math.tan(4.5 * DEG), tH))) / DEG;
+  }
+  heroes.sort((a, b) => a.p.bit - b.p.bit).forEach((h, i) => { const f = i / Math.max(1, N - 1); h.lit = T.lit0 + (1.6 * f - .5 * f * f) / 1.1 * T.litDur; });
+  const NH = heroes.length, hp = new Float32Array(NH * 3), hc = new Float32Array(NH * 3), hs = new Float32Array(NH), hb = new Float32Array(NH), hk = new Float32Array(NH), ht = new Float32Array(NH);
+  heroes.forEach((h, i) => { const c = langCol[h.p.lang]; hc.set([c.r * .8 + .08, c.g * .8 + .08, c.b * .8 + .08], i * 3); h.i = i; });
+  const hg = geo({ position: dyn(hp, 3), aColor: [hc, 3], aSize: dyn(hs, 1), aBri: dyn(hb, 1), aSpike: dyn(hk, 1), aTint: dyn(ht, 1) });
+  const hero = new THREE.Points(hg, new THREE.ShaderMaterial({ vertexShader: HERO_VS, fragmentShader: HERO_FS, uniforms: { uPx: starU.uPx, uS: { value: viewK } }, ...flat }));
+  hero.frustumCulled = false; hero.renderOrder = 5; scene.add(hero);
+  const NG = ghostPts.length, gp = new Float32Array(NG * 3), gc = new Float32Array(NG), gb = new Float32Array(NG), gz = new Float32Array(NG), gd = new Float32Array(NG);
+  ghostPts.forEach((g, i) => { gp.set([g.v.x, g.v.y, g.v.z], i * 3); gc[i] = g.ci; gb[i] = g.b; gz[i] = g.s; gd[i] = g.d; });
+  const ghostU = { uCon: { value: -1 }, uK: { value: 0 }, uZT: { value: 0 }, uPx: starU.uPx, uS: { value: viewK } };
+  const ghost = new THREE.Points(geo({ position: [gp, 3], aCon: [gc, 1], aB: [gb, 1], aSize: [gz, 1], aD: [gd, 1] }), new THREE.ShaderMaterial({ vertexShader: GHOST_VS, fragmentShader: SOFT_FS, uniforms: ghostU, ...flat }));
+  ghost.frustumCulled = false; ghost.renderOrder = 3; ghost.visible = false; scene.add(ghost);
+  const NGS = ghostSegs.length, gsp = new Float32Array(NGS * 6), gsc = new Float32Array(NGS * 2), gsf = new Float32Array(NGS * 6), gsd = new Float32Array(NGS * 2);
+  ghostSegs.forEach((g, i) => { const a = new THREE.Vector3().lerpVectors(g.A, g.B, g.cont ? .03 : .10), b = new THREE.Vector3().lerpVectors(g.A, g.B, .90);   // 푼 별에서 이어지는 선은 별 바로 옆에서 시작
+    gsp.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6); gsf.set([a.x, a.y, a.z, a.x, a.y, a.z], i * 6); gsc[i * 2] = gsc[i * 2 + 1] = g.ci; gsd[i * 2] = gsd[i * 2 + 1] = g.d; });
+  const ghostLines = new THREE.LineSegments(geo({ position: [gsp, 3], aCon: [gsc, 1], aFrom: [gsf, 3], aD: [gsd, 1] }), new THREE.ShaderMaterial({ vertexShader: GLINE_VS, fragmentShader: GLINE_FS, uniforms: ghostU, ...flat }));
+  ghostLines.frustumCulled = false; ghostLines.renderOrder = 3; ghostLines.visible = false; scene.add(ghostLines);
+
+  // B: 떠오르는 별 뒤의 짧고 옅은 꼬리
+  const tp = new Float32Array(NH * 6), tc = new Float32Array(NH * 6);
+  const tg = geo({ position: dyn(tp, 3), color: dyn(tc, 3) });
+  const trails = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, ...flat })); trails.frustumCulled = false; trails.visible = false;   // 꼬리 없음: "별빛이 올라간다"는 느낌의 원인이었음 scene.add(trails);
+
+  // 별자리 선 — 가늘고 옅게, 한 획씩
+  const edges = []; let ci = 0;
+  for (const con of cons) {
+    let ei = 0;
+    for (const [a, b] of con.def.edges) if (a < con.heroes.length && b < con.heroes.length && con.heroes[a].main && con.heroes[b].main) {
+      const ha = con.heroes[a], hb2 = con.heroes[b];
+      edges.push({ con, ka: Math.max(ha.k, hb2.k), A: ha.target, B: hb2.target, t0: Math.max((VA ? 0 : T.lines + ci * .05) + ei++ * .12, ha.st + ha.dur + .05, hb2.st + hb2.dur + .05) });
+    }
+    ci++;
+  }
+  const NE = edges.length, lnp = new Float32Array(NE * 6), lnc = new Float32Array(NE * 6);
+  const lgF = new LineSegmentsGeometry(); if (NE) { lgF.setPositions(lnp); lgF.setColors(lnc); }
+  const mkLine = (w, op) => { const l = new LineSegments2(lgF, new LineMaterial({ linewidth: w * dpr * (.75 + .25 * viewK), vertexColors: true, transparent: true, opacity: op, blending: add, depthTest: false, depthWrite: false })); l.frustumCulled = false; l.visible = NE > 0; scene.add(l); return l; };
+  const lines = mkLine(1.3, 1), linesGlow = mkLine(3.4, .17);
+  // 화질 단계: 0 그대로 → 1 빛 번짐 끄고 배율 1 → 2 배율 0.75. 장면 내내(0.4~10초) 1.2초마다 재서 평균 프레임 간격이 22ms를 넘거나 25ms 넘는 장면이 8%를 넘으면 한 단계씩 낮춤(낮춘 직후 한 구간은 건너뜀)
+  let qLevel = 0, qAcc = 0, qN = 0, qSlow = 0, qW0 = .4, qPrev = 0;
+  const setDpr = d => { if (d === dpr) return; const k = d / dpr; dpr = d; renderer.setPixelRatio(dpr); renderer.setSize(W, H); composer.setPixelRatio(dpr); composer.setSize(W, H);
+    wispRT.setSize(Math.ceil(W * dpr * WRS), Math.ceil(H * dpr * WRS)); starU.uPx.value = dpr; for (const l of [lines, linesGlow]) l.material.linewidth *= k; };
+  const lowerQuality = () => { qLevel++; if (qLevel === 1) { bloom.enabled = false; setDpr(Math.min(dpr, 1)); } else if (qLevel === 2) setDpr(.75); window.__q = qLevel; };
+  window.__q = 0; if (new URLSearchParams(location.search).has("lowq")) { lowerQuality(); lowerQuality(); }   // 시험용: 가장 낮은 화질로
+  let lastInput = 0, skipN = 0;   // 마지막 하늘에서 8초 넘게 손대지 않으면 4장 중 1장만 그림(초당 약 15장)
+
+  // 별똥별 (쉬는 동안 가끔)
+  const shp = new Float32Array(6), shc = new Float32Array(6), shg = geo({ position: dyn(shp, 3), color: dyn(shc, 3) });
+  const shoot = new THREE.Line(shg, new THREE.LineBasicMaterial({ vertexColors: true, ...flat })); shoot.frustumCulled = false; scene.add(shoot);
+  let shT = T.idle + 3.5, shA = new THREE.Vector3(), shB = new THREE.Vector3();
+
+  window.__info = { mode: modeKey, rise: variant, bgStars: NS, orbParticles: NO, beadSlots: 450, litBeads: N, heroStars: NH, groundLights: NL, constellations: cons.length, edges: NE, textDone: VA ? +unwarpT(T.done).toFixed(3) : T.done };
+
+  /* 7) 글자 */
+  const headLines = N === 450
+    ? [`기초 <em>450제</em>를 모두 끝내고`, `밤하늘의 <em>15개 별자리</em>를 완성했어요`]
+    : [`<em>${first.title}</em>에서 시작해`, `${RLEVELS[deepest.rlv]} <em>${deepest.title}</em>까지 해냈어요`];
+  hud.innerHTML = `<div class="cnt" id="cnt"><div class="c-id mono" id="cId"></div><div class="c-topic" id="cTopic"></div><div class="c-num"><span id="cNum">0</span><small>문제</small></div></div>
+    <div class="fin" id="fin"><div class="f-period mono" id="fPeriod">${ko(cfg.period.replace(/· (\d+문제)$/, "· <b>$1</b>"))}</div>
+    <h2 class="f-head">${headLines.map((s, i) => `<span class="ln" id="fL${i}">${s}</span>`).join("")}</h2>
+    <div class="f-langs" id="fLangs">${counts.map((n, i) => n ? `<span><i style="background:${HEX[i]}"></i>${LANGS[i]}<b>${n}</b></span>` : "").join("")}</div></div>`;
+  const cnt = $("cnt"), cId = $("cId"), cTopic = $("cTopic"), cNum = $("cNum"), finEl = $("fin");
+  const textParts = [[$("fPeriod"), T.text, .7], [$("fL0"), T.text + .35, .7], [$("fL1"), T.text + .85, .7], [$("fLangs"), T.text + 1.1, .7]];
+  const easeQ = x => 1 - Math.pow(1 - x, 4), scrim = $("scrim");
+  const litOrder = [...heroes].sort((a, b) => a.lit - b.lit); let litN = -1, lastShown = null, maskR = null, maskW = 0;
+
+  /* 8) 마우스 · 별자리로 다가가기 (v10의 동작을 옮김) */
+  let mx = 0, my = 0, mpx = -9999, mpy = -9999, hot = null, zoomAmt = 0, zoomCon = null, zoomStart = 0, shownK = -1, cool = null, labelH = null;
+  let navReq = null;   // 화살표·키보드·옆 별자리 클릭으로 넘어갈 별자리
+  const navL = $("navL"), navR = $("navR"), navLn = $("navLn"), navRn = $("navRn");
+  const order = [...cons].sort((a, b) => a.lv - b.lv || a.cx - b.cx);   // 화면에서 읽는 순서(위 줄부터, 왼쪽부터)
+  const stepCon = (z, k) => order[(order.indexOf(z) + k + order.length) % order.length];
+  const starLabel = document.createElement("div"); starLabel.className = "star-label mono"; stage.appendChild(starLabel);
+  let hoverX = 0, hoverY = 0;
+  const navFrom = new THREE.Vector3(); let navT0 = -9, fovFrom = 30, curFovZ = 30, prevCon = null;
+  const camFocus = new THREE.Vector3(), qBase = new THREE.Quaternion(), qLook = new THREE.Quaternion(), lookM = new THREE.Matrix4(), goal = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
+  const DIRS = { left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1] };
+  const neighborOf = (z, d) => { const [dx, dy] = DIRS[d]; let best = null, bs = 1e9;
+    for (const o of cons) { if (o === z) continue; const vx = o.cx - z.cx, vy = o.cy - z.cy, along = vx * dx + vy * dy, side = Math.abs(vx * dy - vy * dx); if (along < .03) continue; const sc2 = along + side * 1.8; if (sc2 < bs) { bs = sc2; best = o; } }
+    return best; };
+  const rangeOf = con => { const a = con.list[0].id, b = con.list[con.list.length - 1].id; return con.list.length > 1 ? a + " — " + b : a; };
+  const onMove = e => { lastInput = performance.now(); const r = stage.getBoundingClientRect(); mpx = e.clientX - r.left; mpy = e.clientY - r.top; mx = mpx / r.width * 2 - 1; my = mpy / r.height * 2 - 1; if (cool && Math.hypot(mpx - cool.x, mpy - cool.y) > 70) cool = null; };
+  const onLeave = () => { mpx = mpy = -9999; mx = my = 0; cool = null; };
+  const onClick = e => { if (e.target.closest(".dev") || e.target.closest(".nav")) return; if (!zoomCon) return;
+    let bd = 70, nb = null; for (const con of cons) { if (con === zoomCon) continue; let d = 1e9; for (const h of con.heroes) if (h.main) d = Math.min(d, sxs(h.target)); if (d < bd) { bd = d; nb = con; } }
+    if (nb) navReq = nb; else cool = { x: mpx, y: mpy }; };
+  const sxs = v3 => (prj.copy(v3).project(camera), Math.hypot((prj.x * .5 + .5) * W - mpx, (-prj.y * .5 + .5) * H - mpy));
+  const go = k => { if (zoomCon && order.length > 1) navReq = stepCon(zoomCon, k); };
+  const onNavL = e => { e.stopPropagation(); go(-1); }, onNavR = e => { e.stopPropagation(); go(1); };
+  const onKey = e => { if (!zoomCon) return;
+    if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1);
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") { const nb = neighborOf(zoomCon, e.key === "ArrowUp" ? "up" : "down"); if (nb) navReq = nb; }
+    else if (e.key === "Escape") { navReq = null; cool = { x: mpx, y: mpy }; } else return;
+    e.preventDefault(); };
+  navL.addEventListener("click", onNavL); navR.addEventListener("click", onNavR); addEventListener("keydown", onKey);
+  stage.addEventListener("pointermove", onMove); stage.addEventListener("pointerleave", onLeave); stage.addEventListener("click", onClick);
+  const onResize = () => { W = stage.clientWidth; H = stage.clientHeight; renderer.setSize(W, H); composer.setSize(W, H); wispRT.setSize(Math.ceil(W * dpr * WRS), Math.ceil(H * dpr * WRS)); camera.aspect = W / H; camera.updateProjectionMatrix(); fin.uniforms.uAsp.value = W / H; };
+  addEventListener("resize", onResize);
+
+  // 시험용: 별자리·별의 화면 좌표
+  const scr = v3 => { prj.copy(v3).project(camera); return { x: Math.round((prj.x * .5 + .5) * W), y: Math.round((-prj.y * .5 + .5) * H) }; };
+  window.__probe = () => { const o = []; for (const i of [0, NH >> 1, NH - 1]) { prj.set(hp[i * 3], hp[i * 3 + 1], hp[i * 3 + 2]).project(camera); o.push(Math.round((prj.x * .5 + .5) * W * 10) / 10, Math.round((-prj.y * .5 + .5) * H * 10) / 10, +hs[i].toFixed(1), +hb[i].toFixed(2), hk[i]); } return o.concat([+(camera.rotation.x / DEG).toFixed(2), +camera.position.y.toFixed(2)]); };
+  window.__ghostScreen = () => zoomCon ? zoomCon.ghostP.slice(0, 8).map(g => ({ id: g.p.id, ...scr(g.v) })) : [];
+  window.__conScreen = () => cons.map(c => ({ name: c.def.name, n: c.list.length, ...scr(c.center) }));
+  window.__heroScreen = name => { const c = cons.find(x => x.def.name === name); return c ? c.heroes.map(h => ({ id: h.p.id, ...scr(h.target) })) : []; };
+  window.__zoom = () => ({ hot: hot ? hot.def.name : null, zoomAmt: +zoomAmt.toFixed(3), tip: tip.textContent, label: starLabel.classList.contains("on") ? starLabel.textContent : null });
+
+  /* 9) 매 프레임 */
+  const tStart = performance.now() - skip * 1000; let raf = 0, last = performance.now(), fAcc = 0, fN = 0, camX = 0, camY = 0, frozen = false;
+  let labelT = -9, lastS = -1;
+  const relInv = new THREE.Matrix4(), SPIN = .30, SPIN_TAU = .7, cLoc = new THREE.Vector3();
+  const eA = new THREE.Vector3(), eB = new THREE.Vector3(), x0ok = (x, y) => x > 70 && x < W - 70 && y > 96 && y < H - 30;   // 이름표가 화면 밖이나 위쪽 제목과 겹치지 않게
+  const gC = new THREE.Vector3(), ctl = new THREE.Vector3(), offV = new THREE.Vector3(), dV = new THREE.Vector3();
+  const relM = new THREE.Matrix4(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), prj = new THREE.Vector3(), camPos = new THREE.Vector3(), relOff = new THREE.Vector3();
+  const bez = (h, u, out) => { const e = ease(clamp01(u)), a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
+    return out.set(a * h.p0.x + b * h.ctrl.x + c * h.tg.x, a * h.p0.y + b * h.ctrl.y + c * h.tg.y, a * h.p0.z + b * h.ctrl.z + c * h.tg.z); };
+  const posAt = (h, u, out) => { bez(h, u, out); if (VA) out.add(camPos); return out; };   // A: 카메라 기준 좌표로 날아감 = 우리와 함께 올라감
+
+  function frame(now, tb) {
+    const bench = tb !== undefined;
+    if (!bench) raf = requestAnimationFrame(frame);
+    const tNow = bench ? tb : FREEZE !== null ? FREEZE : (now - tStart) / 1000;
+    if (!bench && FREEZE === null && tNow > 20 && !zoomCon && performance.now() - lastInput > 8000 && (skipN = (skipN + 1) % 4) !== 0) return;
+    const tR = window.__t = tNow, t = VA ? warpT(tR) : tR, dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!bench && FREEZE === null && qLevel < 2 && t < 10) {   // 1.2초 구간마다 프레임 간격을 잼
+      if (t > qW0 && qPrev) { const g = now - qPrev; qAcc += g; qN++; if (g > 25) qSlow++; } qPrev = now;
+      if (t >= qW0 + 1.2) { const bad = qN > 20 && (qAcc / qN > 22 || qSlow / qN > .08); if (bad) lowerQuality(); qAcc = 0; qN = 0; qSlow = 0; qW0 = t + (bad ? 1.2 : 0); } }
+    if (!bench) { fAcc += dt; fN++; if (fAcc > .5) { const f = Math.round(fN / fAcc); window.__fps = f; fpsEl.textContent = f + "fps"; fAcc = 0; fN = 0; } }
+
+    // 카메라: 구슬 → 하늘로 고개 들기 (A는 몸도 40만큼 올라감)
+    camAt(t, camPos);
+    const idleK = ss(T.idle, T.idle + 1.5, t);
+    camX += (-my * .02 * idleK - camX) * .05; camY += (-mx * .03 * idleK - camY) * .05;
+    camera.position.copy(camPos); camera.rotation.set(pitchAt(t) + camX, camY, 0);
+    const ze = ease(zoomAmt); let fov = FOV;
+    if (zoomCon && zoomAmt > .001) {
+      const nk = clamp01((t - navT0) / 1.1), ne = ease(nk), hop = Math.sin(Math.PI * nk) * .20;   // 1.1초 동안 천천히 출발·천천히 도착, 가운데서 살짝 물러남
+      camFocus.lerpVectors(navFrom, zoomCon.focus, ne); curFovZ = fovFrom + (zoomCon.fovZ - fovFrom) * ne; qBase.copy(camera.quaternion);
+      goal.copy(camFocus).sub(Cf).normalize().multiplyScalar(20 * (1 - hop * .7)).add(Cf).addScaledVector(RT, mx * 1.6 + Math.sin(t * .22) * .4).addScaledVector(UP, -my * 1.0);
+      camera.position.lerp(goal, ze); lookM.lookAt(camera.position, camFocus, UPV); qLook.setFromRotationMatrix(lookM);
+      camera.quaternion.copy(qBase).slerp(qLook, ze); fov += (curFovZ * (1 + hop * .55) - fov) * ze;
+    }
+    camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    const tv = Math.tan(fov / 2 * DEG); skyU.uTan.value.set(tv * W / H, tv);
+    stars.position.copy(camera.position);                       // 배경 별은 무한히 멂
+    groundU.uCam.value.copy(camera.position); groundU.uGF.value = VA ? ss(3.7, 4.15, t) : 0; groundU.uHzG.value = skyU.uHz.value;
+    bloom.strength = BLOOM * (1 - .3 * ze);
+    ghostU.uCon.value = zoomCon ? cons.indexOf(zoomCon) : -1; ghostU.uK.value = ze * ze; ghostU.uZT.value = t - zoomStart; ghost.visible = NG > 0 && ze > .01; ghostLines.visible = NGS > 0 && ze > .01;   // 전체 화면에서는 안 보이고 다가가면 나타남
+    fin.uniforms.uTime.value = t; starU.uTime.value = t;
+
+    // 하늘 밝기: 구슬을 볼 때는 낮게, 올라가며 온전히
+    skyU.uSky.value = (VA ? .22 + .38 * ss(5.1, 5.6, t) + .40 * ss(5.55, 5.95, t) : .28 + .72 * ss(T.release, T.release + 3.2, t)) * (1 - .4 * ze);   // A: 구름을 뚫는 순간 하늘이 열림
+    lightU.uVis.value = VA ? 1 - ss(4.2, 4.7, t) : 1; skyU.uTown.value = lightU.uVis.value;
+    skyU.uHz.value = VA ? 1 - .72 * ss(4.4, 5.6, t) : 1 - .5 * ss(5.0, 7.0, t);   // 높이 올라오면 지평선 쪽 뿌연 빛이 걷힘 → 마지막 하늘이 더 검게 lightU.uShrink.value = 1 - .68 * riseAt(t);
+    const sq = ss(T.inhale, T.release, t), burst = clamp01((t - T.release) / (VA ? 3.0 : 2.4)), rot = t * .30;
+    orbU.uRot.value = rot; orbU.uSq.value = sq * (1 - burst); orbU.uBurst.value = burst; orbU.uIn.value = ss(0, .8, t); if (VA) orbU.uOut.value = 1 - ss(3.2, 3.58, t);
+    glowU.uG.value = (ss(0, 1, t) * .8 + sq * .5) * (1 - (VA ? ss(3.2, 3.6, t) : ss(T.release, T.release + 1.2, t)));
+    glow.lookAt(camera.position);
+    reflU.uK.value = clamp01((t - T.lit0) / T.litDur) * (1 - ss(T.release, T.release + .9, t)) * .07;
+    // A: 티끌과 구름층은 올라가는 동안만
+    const spd = VA ? Math.sin(Math.PI * clamp01((t - T.rise) / 3.2)) : 0;
+    moteU.uVis.value = ss(.05, .4, spd); motes.position.set(0, 0, 0);
+    { const y = camPos.y; wispU.uAsp.value = W / H; wispU.uScroll.value = Math.max(0, t - 3.6) * .75;
+      wispU.uAmt.value = VA ? ss(-37, -24, y) * (1 - ss(-16, -11.5, y)) : 0;                 // 구름 아래에서 짙어지다 뚫으면 사라짐
+      wispU.uFog.value = VA ? ss(5.20, 5.30, t) * (1 - ss(5.86, 5.98, t)) * .92 : 0; wispU.uVeil.value = VA ? ss(5.16, 5.21, t) * (1 - ss(5.31, 5.36, t)) * .60 : 0;                       // 구름 속으로 들어감 → 윗면이 다 내려간 뒤에야 걷힘
+      wispU.uEdge.value = 1 - (-.05 + 1.25 * Math.pow(clamp01((t - 5.30) / .65), 1.30));   // 점점 빨라지며 빠져나감   // 위에서 들어와 화면 아래로 빠져나갈 때까지 계속 내려감                           // 윗면이 화면 위(-18%)에서 82%까지 내려감
+      wisp.visible = wispU.uAmt.value + wispU.uFog.value + wispU.uVeil.value > .002; }             // 구름 속을 지나는 잠깐의 뿌연 순간
+    for (const hz of hazes) { hz.u.uCamY.value = camPos.y; hz.u.uVis.value = VA ? 1 : 0; hz.m.position.x = 0; hz.m.position.z = 0; }
+
+    const beat = Math.sin(Math.PI * clamp01((t - (T.lit0 + T.litDur)) / .5));
+    // 풀어 주는 순간 각 별의 출발점과 경로를 고정
+    if (!frozen && t >= T.release) {
+      frozen = true; const r0 = T.release * SPIN, c = Math.cos(r0), s = Math.sin(r0); if (VA) relInv.copy(rigAt(T.release)).invert();
+      for (const h of heroes) {
+        const d = h.dir; tmp.set(d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c);
+        h.p0.copy(C).addScaledVector(tmp, ORB_R * .93); h.tg = h.target.clone();
+        h.ctrl.copy(h.p0).addScaledVector(tmp, 1.0).add(tmp2.set(0, 16, -9));
+        if (VA) { const a1 = r0 + SPIN * SPIN_TAU, c1 = Math.cos(a1), s1 = Math.sin(a1);   // 회전이 다 멈췄을 때의 자리 기준으로 모임
+          eA.set(d[0] * c1 + d[2] * s1, d[1], -d[0] * s1 + d[2] * c1).multiplyScalar(ORB_R * .93).add(C).applyMatrix4(relInv); h.vH.set(eA.x * 1.2, eA.y * 1.2 + .6, eA.z * 1.5); cLoc.addScaledVector(h.vH, 1 / NH); }
+      }
+    }
+    const c = Math.cos(rot), s = Math.sin(rot), rigNow = VA ? rigAt(t).clone() : null;
+    if (VA) { offV.copy(camPos).sub(Cf); gC.copy(cLoc).applyMatrix4(rigNow).sub(camPos).normalize(); } else offV.set(0, 0, 0);   // 하늘 별은 무한히 멂: 올라가는 동안에도 카메라를 따라옴
+    tmp2.copy(camera.position).sub(C).normalize();
+    const trailK = .32 * Math.min(1, Math.sqrt(42 / N) * 1.2);
+    for (const h of heroes) {
+      const i = h.i; let size, bri, spike = 0;
+      if (t < T.release) {
+        const d = h.dir, dx = d[0] * c + d[2] * s, dz = -d[0] * s + d[2] * c, rr = ORB_R * (1 - sq * .08);
+        hp[i * 3] = C.x + dx * rr; hp[i * 3 + 1] = C.y + d[1] * rr; hp[i * 3 + 2] = C.z + dz * rr;
+        const fr = .25 + .75 * ss(-.65, .7, dx * tmp2.x + d[1] * tmp2.y + dz * tmp2.z), on = t >= h.lit, pop = on ? Math.exp(-(t - h.lit) / .085) * (N > 150 ? .5 : 1) : 0;
+        size = on ? (N > 150 ? 9.5 : 14) * (.75 + .5 * h.seed) * (1 + pop * 1.2) : 4.2; bri = (on ? 1.5 * (1 + pop * 2.0) * (1 + .35 * beat) : .14) * fr * ss(0, .8, t) * (1 + sq * .4); h.ps = size; h.pb = bri;
+      } else {
+        const u = (t - h.st) / h.dur;
+        if (VA) { const ar = T.release * SPIN + SPIN * SPIN_TAU * (1 - Math.exp(-(t - T.release) / SPIN_TAU)), ca = Math.cos(ar), sa = Math.sin(ar), d = h.dir;
+          tmp.set(d[0] * ca + d[2] * sa, d[1], -d[0] * sa + d[2] * ca).multiplyScalar(ORB_R * .93).add(C).applyMatrix4(relInv).lerp(h.vH, ease(clamp01((t - T.release) / 1.7)));
+          { const tt = t - T.release, ang = tt * 5 * DEG, ca2 = Math.cos(ang), sa2 = Math.sin(ang), br = 1 + .015 * Math.sin(tt * 2.4), dx = tmp.x - cLoc.x, dy = tmp.y - cLoc.y;   // 천천히 돌며 숨 쉬듯
+            tmp.set(cLoc.x + (dx * ca2 - dy * sa2) * br, cLoc.y + (dx * sa2 + dy * ca2) * br, cLoc.z + (tmp.z - cLoc.z) * br); }
+          { const bump = (a, b) => { const x = clamp01((t - a) / (b - a)); return .5 - .5 * Math.cos(2 * Math.PI * x); };   // 0에서 시작해 0으로 끝나는 부드러운 혹
+            const sc = 1 - .08 * bump(T.release + .15, T.release + 1.6); tmp.x = cLoc.x + (tmp.x - cLoc.x) * sc; tmp.y = cLoc.y + (tmp.y - cLoc.y) * sc;
+            tmp.y += -.42 * bump(T.release + .15, T.release + 1.6) + .26 * bump(4.9, 6.0) + .16 * bump(4.0, 6.0);
+            const g2 = (1 + .05 * bump(4.0, 6.0)) * (1 + .22 * ss(3.7, 5.8, t)); tmp.x = cLoc.x + (tmp.x - cLoc.x) * g2; tmp.y = cLoc.y + (tmp.y - cLoc.y) * g2; }
+          tmp.applyMatrix4(rigNow);
+          if (u > 0) { const sU = clamp01(u), f = Math.pow(sU * sU * (3 - 2 * sU), 1.25);   // 처음엔 무리 곁, 점점 제 길로
+            eA.copy(tmp).sub(camPos); const dA = eA.length(); eA.multiplyScalar(1 / dA);
+            eB.copy(h.target).sub(Cf); const dB = eB.length(); eB.multiplyScalar(1 / dB);
+            ctl.copy(eA).sub(gC).multiplyScalar(1.3).add(eA).addScaledVector(dV.copy(eB).sub(eA), .3);   // 무리 바깥쪽으로 비켜 나며 휨
+            const a = (1 - f) * (1 - f), b = 2 * (1 - f) * f, cc = f * f;
+            dV.set(a * eA.x + b * ctl.x + cc * eB.x, a * eA.y + b * ctl.y + cc * eB.y, a * eA.z + b * ctl.z + cc * eB.z).normalize();
+            tmp.copy(dV).multiplyScalar(dA + (dB - dA) * f).add(camPos); } }   // 방향으로 보간 → 화면에서 고르게 움직임
+        else posAt(h, u, tmp); hp[i * 3] = tmp.x; hp[i * 3 + 1] = tmp.y; hp[i * 3 + 2] = tmp.z;
+        if (!VA) {
+          posAt(h, u - .05, prj); tp.set([prj.x, prj.y, prj.z, tmp.x, tmp.y, tmp.z], i * 6);
+          const k = Math.sin(Math.PI * clamp01(u)) * trailK * (h.main ? 1 : .5);
+          tc.set([0, 0, 0, hc[i * 3] * k, hc[i * 3 + 1] * k, hc[i * 3 + 2] * k], i * 6);
+        }
+        const fogK = 1 + .25 * wispU.uAmt.value + .35 * (.5 - .5 * Math.cos(2 * Math.PI * clamp01((t - 5.0) / .6)));   // 구름 속에서도 별 밝기를 지킴 (부드럽게)   // 구름 아래에서도 별 밝기를 지킴
+        const arr = clamp01(u), land = Math.exp(-Math.pow((t - h.st - h.dur) / .3, 2));
+        const isZ = h.con === zoomCon, tot = h.con.list.length, rt = t - zoomStart - .85 - h.k * (h.con.rep / tot);
+        const rev = isZ && hot ? clamp01(rt / .16) : 1, revFlash = isZ && hot ? Math.exp(-Math.pow((rt - .16) / .22, 2)) : 0, nk2 = ease(clamp01((t - navT0) / 1.1)), near = isZ ? ze * ss(.0, .65, nk2) : (h.con === prevCon ? ze * (1 - ss(.35, 1, nk2)) : 0);
+        const fsz = (h.main ? (h.bright ? 22 : 18) : 5.0 + h.seed * .8) * (N < 30 ? 1.4 : 1) * (h.main && h.con.list.length <= 2 ? 1.4 : 1);
+        const tw = 1 + .06 * Math.sin(t * (1.9 + h.seed * 1.9) + h.seed * 30);
+        const farB = h.main ? 1 : .10, nearB = h.main ? .35 + .75 * rev : .12 + .46 * rev;
+        size = (12 + (fsz - 12) * ss(.5, 1, arr)) * (1 + land * .25) * (1 + near * (h.main ? .75 : .9)) * (1 + revFlash * .15) * (isZ && hot ? .42 + .58 * rev : 1);   // 차례가 오기 전의 별은 작게(빛무리 없이)
+        bri = (.9 + land * .5) * fogK * (N < 60 ? 1.25 : 1) * tw * (farB + (nearB - farB) * near) * (1 + revFlash * .25) * (zoomCon && !isZ ? 1 - ze * .72 * (h.con === prevCon ? ss(.35, 1, nk2) : 1) : 1); ht[i] = zoomCon && !isZ ? ze * .9 : 0;
+        const top1 = h.main && h.k === h.con.def.bright[0];
+        spike = Math.max(h.main ? near : near * .5, N > 150 ? (top1 ? 1 : 0) : (h.main ? (h.bright ? 1 : .7) : 0)) * ss(.85, 1.1, u);
+        if (!h.main) { const ks = ss(.7, 1, u) * (1 - ss(0, .3, near)); if (ks > .001) spike = -ks; }                 // 전체 화면의 작은 별: 심 없는 얼룩
+      }
+      if (t < T.release) spike = -.2;
+      else { if (VA) { const kb = 1 - ss(0, .4, (t - h.st) / h.dur); if (kb > 0) spike = -.2 * kb; }
+        if (!(zoomCon && h.con !== zoomCon)) ht[i] = .72 * (1 - ss(h.st + h.dur, h.st + h.dur + .5, t));   // 날아가는 동안 언어 색 유지
+        if (h.pb !== undefined) { const kr = ss(0, .7, t - T.release); size = h.ps + (size - h.ps) * kr; bri = h.pb + (bri - h.pb) * kr; } }
+      hs[i] = size; hb[i] = bri; hk[i] = spike;
+    }
+    if (NH && wisp.visible) { prj.set(hp[0], hp[1], hp[2]); eA.set(hp[(NH - 1) * 3], hp[(NH - 1) * 3 + 1], hp[(NH - 1) * 3 + 2]); prj.add(eA).multiplyScalar(.5).project(camera); wispU.uBead.value.set(prj.x * .5 + .5, prj.y * .5 + .5); }
+    hg.attributes.position.needsUpdate = hg.attributes.aSize.needsUpdate = hg.attributes.aBri.needsUpdate = hg.attributes.aTint.needsUpdate = hg.attributes.aSpike.needsUpdate = true;
+    if (!VA) tg.attributes.position.needsUpdate = tg.attributes.color.needsUpdate = true;
+
+    // 별자리 선: 별 사이를 조금 띄우고 한 획씩
+    for (let i = 0; i < NE; i++) {
+      const e = edges[i], zr = e.con === zoomCon && hot ? clamp01((t - zoomStart - .85 - e.ka * (e.con.rep / e.con.list.length) - .1) / .14) : 1;
+      eA.copy(e.A).add(offV).project(camera); eB.copy(e.B).add(offV).project(camera);
+      const zk = e.con === zoomCon ? ze : 0, g0 = Math.min(.15 + .15 * zk, (4 + 5 * zk) / Math.max(1, Math.hypot((eA.x - eB.x) * W * .5, (eA.y - eB.y) * H * .5)));
+      const pg = easeOut(clamp01((t - e.t0) / .7)) * zr, a0 = g0, a1 = g0 + (1 - 2 * g0) * pg;
+      tmp.lerpVectors(e.A, e.B, a0).add(offV); prj.lerpVectors(e.A, e.B, a1).add(offV); lnp.set([tmp.x, tmp.y, tmp.z, prj.x, prj.y, prj.z], i * 6);
+      const cl = langCol[e.con.l], other = zoomCon && e.con !== zoomCon ? ze * (e.con === prevCon ? ss(.35, 1, ease(clamp01((t - navT0) / 1.1))) : 1) : 0, dim = 1 - other * .70, sat = .5 + .42 * other;
+      const k = ((pg > 0 ? (N < 60 ? .74 : .62) : 0) * (1 + e.con.hot * .45) + Math.exp(-Math.pow((t - e.t0 - .35) / .3, 2)) * .12) * dim;
+      const r = (cl.r * sat + 1 - sat) * k, g = (cl.g * sat + 1 - sat) * k, b = (cl.b * sat + 1 - sat) * k; lnc.set([r, g, b, r, g, b], i * 6);
+    }
+    if (NE) { const ps = lgF.attributes.instanceStart.data, cs = lgF.attributes.instanceColorStart.data; ps.array.set(lnp); cs.array.set(lnc); ps.needsUpdate = cs.needsUpdate = true; }
+
+    // 별똥별
+    if (t > shT && FREEZE === null) {
+      const u = (t - shT) / .9;
+      if (shA.lengthSq() === 0) { const x = R() * 1.4 - .4, y = .2 + R() * .6; shA.copy(skyDir(x, y)).multiplyScalar(60).add(Cf); shB.copy(skyDir(x - .32, y - .14)).multiplyScalar(60).add(Cf); }
+      if (u < 1) { tmp.lerpVectors(shA, shB, u); prj.lerpVectors(shA, shB, Math.max(0, u - .2)); shp.set([prj.x, prj.y, prj.z, tmp.x, tmp.y, tmp.z]); const k = Math.sin(Math.PI * u) * .55; shc.set([0, 0, 0, k, k, k * 1.1]); }
+      else { shc.fill(0); shA.set(0, 0, 0); shT = t + 9 + R() * 6; }
+      shg.attributes.position.needsUpdate = shg.attributes.color.needsUpdate = true;
+    }
+
+    // 글자 1: 구슬이 켜지는 동안 — 숫자와 주제
+    let n = 0; while (n < litOrder.length && t >= litOrder[n].lit) n++;
+    if (n !== litN) { litN = n; cNum.textContent = n; const h = n ? litOrder[n - 1] : null;
+      if (h && h !== lastShown) { lastShown = h; cId.textContent = `${h.p.id} · ${LANGS[h.p.lang].toUpperCase()}`; cTopic.textContent = h.p.title; } }
+    const cA = ss(T.lit0 - .02, T.lit0 + .2, t) * (1 - ss(T.release - .1, T.release + .2, t));
+    cnt.style.opacity = cA.toFixed(3); cnt.style.transform = `translateY(${(ss(T.release - .1, T.release + .2, t) * -10).toFixed(1)}px)`;
+    cNum.parentNode.style.transform = `scale(${(1 + .06 * beat).toFixed(4)})`;
+    // 글자 2: 마지막 문구 — 한 줄씩 떠오름 (시간에만 의존 → 같은 시각이면 같은 화면)
+    const hideK = 1 - ss(.1, .4, zoomAmt);
+    for (const [el, a, d] of textParts) { const k = easeQ(clamp01((t - a) / d)); el.style.opacity = ((k > 0 ? .15 + .85 * k * k : 0) * hideK).toFixed(3); el.style.transform = `translateY(${((1 - k) * 14).toFixed(1)}px)`; el.style.filter = k < .999 ? `blur(${((1 - k) * 1.5).toFixed(1)}px)` : "none"; }
+    scrim.style.opacity = (ss(T.text - .3, T.text + .8, t) * hideK).toFixed(3);
+    if (window.__textAt == null && t >= T.done) window.__textAt = tR;
+    if (!maskR || maskW !== W) { const sr = stage.getBoundingClientRect(), fr = finEl.getBoundingClientRect(); maskW = W;
+      maskR = [fr.left - sr.left - 10, H - (fr.bottom - sr.top) - 6, fr.right - sr.left + 10, H - (fr.top - sr.top) + 10]; }
+    fin.uniforms.uMask.value.set(maskR[0] * dpr, maskR[1] * dpr, maskR[2] * dpr, maskR[3] * dpr); fin.uniforms.uMaskK.value = ss(T.text - .2, T.text + .6, t) * hideK;
+
+    // 어느 별자리에 올렸나 → 다가가기. 다가간 뒤에는 화살표·← →·옆 별자리 클릭으로 넘어감
+    const inside = mpx > -999, sx = v3 => (prj.copy(v3).project(camera), Math.hypot((prj.x * .5 + .5) * W - mpx, (-prj.y * .5 + .5) * H - mpy));
+    let next = null;
+    if (t > T.idle && inside && !cool) {
+      if (zoomCon && (zoomAmt > .25 || (hot === zoomCon && Math.hypot(mpx - hoverX, mpy - hoverY) < 110))) {
+        next = zoomCon;
+        if (navReq) { next = navReq; navReq = null; }
+      } else if (mpy < H * .72) {
+        let bd = 60;
+        for (const con of cons) { let d = sx(con.center) * .85; for (const h of con.heroes) if (h.main) d = Math.min(d, sx(h.target)); if (d < bd) { bd = d; next = con; } }
+      }
+    }
+    if (next !== hot) { if (next && !hot) { hoverX = mpx; hoverY = mpy; } hot = next; if (hot) { tipName.textContent = hot.def.name; tipRange.innerHTML = rangeOf(hot); tipCur.textContent = ""; } }
+    if (hot) { if (zoomCon !== hot) { if (!zoomCon) { zoomAmt = 0; camFocus.copy(hot.focus); navFrom.copy(hot.focus); fovFrom = curFovZ = hot.fovZ; navT0 = -9; zoomStart = t; }
+      else { navFrom.copy(camFocus); fovFrom = curFovZ; navT0 = t; zoomStart = t + .25; prevCon = zoomCon; }   // 건너가서 도착할 즈음 다시 보여 주기 시작
+      zoomCon = hot; shownK = -1; } zoomAmt = Math.min(1, zoomAmt + dt / .8); }
+    else { zoomAmt = Math.max(0, zoomAmt - dt / .6); if (zoomAmt <= 0) zoomCon = null; }
+    for (const con of cons) con.hot += ((con === hot ? 1 : 0) - con.hot) * .12;
+    tip.classList.toggle("on", !!hot);
+    const navOn = !!(zoomCon && hot === zoomCon && zoomAmt > .85 && order.length > 1);
+    navL.classList.toggle("on", navOn); navR.classList.toggle("on", navOn);
+    if (navOn && navL.dataset.for !== zoomCon.def.name) { navL.dataset.for = zoomCon.def.name; navLn.innerHTML = ko(stepCon(zoomCon, -1).def.name); navRn.innerHTML = ko(stepCon(zoomCon, 1).def.name); }
+    if (hot) {
+      const tot = hot.list.length, k = Math.max(0, Math.min(tot, Math.floor((t - zoomStart - .85) / (hot.rep / tot)) + 1));
+      if (k !== shownK) { shownK = k; tipRange.innerHTML = k < 1 ? rangeOf(hot) : `${rangeOf(hot)} · <b>${k}</b>${ko("문제")}`; tipCur.textContent = k >= 1 && k < tot ? hot.list[k - 1].id : ""; }
+      if (zoomAmt > .25) { tip.style.left = W / 2 + "px"; tip.style.top = "46px"; }
+      else { prj.copy(hot.center).project(camera); tip.style.left = (prj.x * .5 + .5) * W + "px"; tip.style.top = ((-prj.y * .5 + .5) * H + Spx * .62 + 12) + "px"; }
+    }
+    let pick = null;
+    if (zoomCon && hot === zoomCon && zoomAmt > .85 && inside) { let best = 20; for (const h of zoomCon.heroes) { const d = sx(h.target); if (d < best) { best = d; pick = h; } }
+      const zt = t - zoomStart; for (const g of zoomCon.ghostP) if (zt > g.d + .2) { const d = sx(g.v) + 4; if (d < best) { best = d; pick = g.pk || (g.pk = { p: g.p, target: g.v, ghost: true }); } } }   // 안 푼 별(회색)도 고를 수 있음, 같은 거리면 푼 별 먼저
+    if (pick) {
+      if (labelH !== pick || t - labelT > .25) { labelT = t; if (!labelH || labelH.p !== pick.p) { starLabel.innerHTML = `<span class="sl-id">${pick.p.id}</span><span class="sl-title">${pick.p.title}</span>`; starLabel.classList.toggle("ghost", !!pick.ghost); } labelH = pick;
+        const P2 = v => { prj.copy(v).project(camera); return [(prj.x * .5 + .5) * W, (-prj.y * .5 + .5) * H]; }, [px0, py0] = P2(pick.target);
+        const segs = edges.filter(e => e.con === zoomCon).map(e => [...P2(e.A), ...P2(e.B)]), pts = zoomCon.heroes.filter(h => h !== pick).map(h => P2(h.target));
+        const dSeg = (x, y, [ax, ay, bx, by]) => { const vx = bx - ax, vy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(x - ax - vx * k, y - ay - vy * k); };
+        // 후보: 오른쪽·왼쪽·위·아래·대각선 넷. [이름표 가운데까지의 x, y, transform]
+        const CAND = [[72, 0, "translate(14px,-50%)"], [-72, 0, "translate(calc(-100% - 14px),-50%)"], [0, -32, "translate(-50%,calc(-100% - 12px))"], [0, 32, "translate(-50%,12px)"],
+          [66, -30, "translate(12px,calc(-100% - 8px))"], [66, 30, "translate(12px,8px)"], [-66, -30, "translate(calc(-100% - 12px),calc(-100% - 8px))"], [-66, 30, "translate(calc(-100% - 12px),8px)"],
+          [0, -58, "translate(-50%,calc(-100% - 38px))"], [0, 58, "translate(-50%,38px)"], [118, 0, "translate(60px,-50%)"], [-118, 0, "translate(calc(-100% - 60px),-50%)"]];
+        let bestS = 0, bestD = -1;
+        CAND.forEach((c, si) => { let dm = 1e9; for (const ox of [-50, 0, 50]) for (const oy of [-16, 0, 16]) { const x = px0 + c[0] + ox, y = py0 + c[1] + oy; for (const sg of segs) dm = Math.min(dm, dSeg(x, y, sg)); for (const q of pts) dm = Math.min(dm, Math.hypot(q[0] - x, q[1] - y)); }
+          if (x0ok(px0 + c[0], py0 + c[1]) && dm > bestD + (si === lastS ? -8 : 0)) { bestD = dm; bestS = si; } });
+        lastS = bestS;
+        starLabel.style.transform = CAND[bestS][2]; }
+      prj.copy(pick.target).project(camera); starLabel.style.left = (prj.x * .5 + .5) * W + "px"; starLabel.style.top = (-prj.y * .5 + .5) * H + "px"; starLabel.classList.add("on");
+    } else if (labelH) { labelH = null; starLabel.classList.remove("on"); }
+
+    wispQuad.visible = wisp.visible;
+    if (wisp.visible) { renderer.setRenderTarget(wispRT); renderer.render(wispScene, camera); renderer.setRenderTarget(null); }
+    composer.render();
+  }
+  { const hid = []; scene.traverse(o => { if (o.isObject3D && !o.visible) { hid.push(o); o.visible = true; } });   // 숨은 물체도 미리 번역(처음 보일 때 멈춤 방지)
+    wisp.visible = true; renderer.compile(scene, camera); renderer.setRenderTarget(wispRT); renderer.render(wispScene, camera); renderer.setRenderTarget(null);
+    for (const o of hid) o.visible = false; wisp.visible = false; }
+  raf = requestAnimationFrame(frame);
+  // 시험용: rAF와 상관없이 한 프레임을 그리는 데 드는 시간 (GPU까지 기다림)
+  window.__drawAt = tb => { cancelAnimationFrame(raf); frame(performance.now(), tb); };   // 시험용: 그 시각 한 장만 그리고 멈춤
+  window.__probeAll = () => { const o = new Array(NH * 2); for (let i = 0; i < NH; i++) { prj.set(hp[i * 3], hp[i * 3 + 1], hp[i * 3 + 2]).project(camera); o[i * 2] = (prj.x * .5 + .5) * W; o[i * 2 + 1] = (-prj.y * .5 + .5) * H; } return o; };
+  window.__bench = (ta, tb, n) => { cancelAnimationFrame(raf); const gl = renderer.getContext(), px = new Uint8Array(4), ms = [];
+    for (let i = -3; i < n; i++) { const s0 = performance.now(); frame(s0, ta + (tb - ta) * Math.max(0, i) / Math.max(1, n - 1)); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i >= 0) ms.push(performance.now() - s0); }
+    raf = requestAnimationFrame(frame); ms.sort((a, b) => a - b); const mean = ms.reduce((a, b) => a + b, 0) / ms.length;
+    return { n, meanMs: +mean.toFixed(2), p95Ms: +ms[Math.floor(ms.length * .95)].toFixed(2), maxMs: +ms[ms.length - 1].toFixed(2), fpsFromMean: Math.round(1000 / mean), fpsFromP95: Math.round(1000 / ms[Math.floor(ms.length * .95)]) }; };
+
+  cleanup = () => {
+    cancelAnimationFrame(raf); window.__textAt = null;
+    stage.removeEventListener("pointermove", onMove); stage.removeEventListener("pointerleave", onLeave); stage.removeEventListener("click", onClick); navL.removeEventListener("click", onNavL); navR.removeEventListener("click", onNavR); removeEventListener("keydown", onKey); navL.classList.remove("on"); navR.classList.remove("on"); navL.dataset.for = ""; removeEventListener("resize", onResize);
+    starLabel.remove();
+    scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    wisp.geometry.dispose(); wisp.material.dispose(); wispRT.dispose();
+    composer.dispose(); renderer.dispose(); renderer.forceContextLoss();
+  };
+}
+
+$("modes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) run(b.dataset.mode); });
+$("vars").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; variant = b.dataset.v; run(mode); });
+$("replay").addEventListener("click", () => run(mode));
+if (FLOW) {   // 실제 설문 화면의 모양만 흉내 낸 것 (보내는 기능 없음)
+  const ask = document.createElement("div"); ask.className = "ask";
+  ask.innerHTML = `<div class="ask-in"><div class="ask-brand">K-BigData Hub</div><h1>왜 지우셨나요?</h1><p>하나만 골라 주시면 그 부분부터 고칠게요.</p>${["깃허브 연결이 어려웠어요", "답이 안 올라가거나 오류가 났어요", "내 코드가 공개될까 봐 걱정됐어요", "이제 문제를 안 풀어요", "잠깐 지웠다가 다시 깔 거예요", "다른 이유가 있어요"].map(x => `<label>${x}</label>`).join("")}<button type="button">보내기</button><small>이름과 이메일은 받지 않아요.</small></div>`;
+  stage.appendChild(ask); const btn = ask.querySelector("button");
+  ask.addEventListener("click", e => { const l = e.target.closest("label"); if (l) { ask.querySelectorAll("label").forEach(x => x.classList.toggle("on", x === l)); btn.classList.add("ready"); }
+    if (e.target === btn && btn.classList.contains("ready")) { ask.classList.add("out"); run(mode); setTimeout(() => ask.remove(), 680); } });
+} else if (EMBED) {
+  const tell = msg => { try { parent.postMessage(msg, location.origin); } catch {} };
+  addEventListener("message", e => {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === "kbh-sky") {
+      const bits = (e.data.bits || []).filter(b => Number.isInteger(b) && b >= 0 && b < 450);
+      if (!bits.length) { tell({ type: "kbh-sky-fail" }); return; }
+      MODES.live = { period: String(e.data.period || `총 ${bits.length}문제`), bits }; variant = "A";
+      try { run("live"); tell({ type: "kbh-sky-ok" }); } catch (err) { tell({ type: "kbh-sky-fail" }); }
+    } else if (e.data.type === "kbh-close-blocked") $("closeNote").hidden = false;
+  });
+  $("closeBtn").addEventListener("click", () => tell({ type: "kbh-close" }));
+  tell({ type: "kbh-sky-ready" });
+} else run(mode);
+</script>
+</body>
+</html>

@@ -43,6 +43,8 @@
   /* 밤하늘 실제 15개 별자리 커튼콜 (6문제 이상 + 마무리 사유일 때만 표시) */
   .sky { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #0b1739; color: #f4f7fc; opacity: 0; transition: opacity .75s ease; }
   .sky.on { opacity: 1; }
+  .sky2 { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 30; background: #000; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s ease, visibility 0s .6s; }
+  .sky2.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .6s ease; }
   .sky::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 92% 85% at 50% 42%, transparent 52%, rgba(2,5,14,.58) 100%); }
   .sky::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 3; pointer-events: none; background: linear-gradient(180deg, rgba(5,9,22,0) 0%, rgba(5,9,22,.82) 100%); opacity: 0; transition: opacity .9s ease; }
   .sky.tilted::after { opacity: 1; }
@@ -218,6 +220,42 @@ if (MEM && MEM.bits.length >= 6) {
     import("three/addons/postprocessing/RenderPass.js"),
     import("three/addons/postprocessing/UnrealBloomPass.js"),
   ]).catch(() => null);
+}
+
+// 새 밤하늘 장면(goodbye-sky.html)을 설문을 고르는 동안 숨긴 창에 미리 띄워 둠. 푼 문제는 주소가 아니라 postMessage로만 넘김
+let sky2 = null, sky2Ready = false;
+if (MEM && MEM.bits.length >= 6) {
+  sky2 = document.createElement("iframe");
+  sky2.className = "sky2"; sky2.title = "내가 푼 문제로 만든 밤하늘"; sky2.tabIndex = -1;
+  sky2.src = "goodbye-sky.html?embed=1";
+  document.body.append(sky2);
+  addEventListener("message", e => { if (e.source === sky2.contentWindow && e.data && e.data.type === "kbh-sky-ready") sky2Ready = true; });
+}
+
+function showSky(story) {
+  if (!sky2) { playStarlight(story); return; }
+  const solvedBits = story.all.filter(x => story.solvedSet.has(x.bit)).map(x => x.bit);
+  const bits = [story.first.bit, ...solvedBits.filter(b => b !== story.first.bit)];   // 첫 문제를 맨 앞에(장면이 첫 문제로 문구를 만듦)
+  let sent = false, started = false, timer = 0;
+  const post = msg => sky2.contentWindow.postMessage(msg, location.origin);
+  const send = () => { if (sent) return; sent = true; post({ type: "kbh-sky", bits, period: story.period }); };
+  const fail = () => { if (started) return; started = true; clearTimeout(timer); removeEventListener("message", onMsg); sky2.remove(); playStarlight(story); };   // 3D를 못 띄우면 예전 장면(2D 안전망 포함)
+  function onMsg(e) {
+    if (e.origin !== location.origin || e.source !== sky2.contentWindow || !e.data) return;
+    const t = e.data.type;
+    if (t === "kbh-sky-ready") send();
+    else if (t === "kbh-sky-ok" && !started) {
+      started = true; clearTimeout(timer);
+      $("bye").classList.add("leave");
+      sky2.classList.add("on"); sky2.tabIndex = 0; sky2.focus(); try { sky2.contentWindow.focus(); } catch {}
+      setTimeout(() => { $("ask").hidden = true; }, 600);
+    }
+    else if (t === "kbh-sky-fail") fail();
+    else if (t === "kbh-close") tryClose(() => post({ type: "kbh-close-blocked" }));   // 끝나도 저절로 닫지 않음(사용자 결정 2026-12-19). [닫기]를 눌렀을 때만
+  }
+  addEventListener("message", onMsg);
+  timer = setTimeout(fail, 6000);
+  if (sky2Ready) send();
 }
 
 for (const [value, question, label = value] of OPTIONS) {
@@ -984,7 +1022,7 @@ $("ask").onsubmit = async e => {
     const isWarm = WARM_SET.has(reason);
     const list = isWarm && problemsPromise ? await problemsPromise : null;
     const story = list ? buildStory(MEM, list) : null;
-    if (story) playStarlight(story);
+    if (story) showSky(story);
     else showShortDone(!isWarm);
   } catch { $("err").hidden = false; $("send").disabled = false; }
 };
