@@ -128,11 +128,12 @@
 <script>
 // 답은 구글 폼으로 보냄. 폼의 질문이나 보기 글자를 바꾸면 여기도 똑같이 바꿔야 함
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeqHp6gAHxSGZH6L1IQj9XsIURrY9OkRVT8y02FbTkNwzgPCw/formResponse";
-const REASON = "entry.19614208", TEXT = "entry.1654890820", OTHER = "__other_option__";
+const REASON = "entry.19614208", TEXT = "entry.1654890820", OTHER = "__other_option__", NEED = "__need__"; // NEED: 폼에 없는 보기라 "다른 이유"에 머리말을 붙여 보냄
 const OPTIONS = [ // [폼의 보기 글자, 고르면 나오는 질문, 화면 글자, 마무리 연출 대상 여부]
   ["깃허브 연결이 어려웠어요", "어느 단계에서 막혔나요?", undefined, false],
   ["답이 안 올라가거나 오류가 났어요", "어떤 문제에서 그랬나요?", undefined, false],
   ["내 코드가 공개될까 봐 걱정됐어요", "무엇이 걱정됐나요?", undefined, false],
+  [NEED, "어떤 방법이 더 편했나요?", "굳이 필요하지 않았어요", true],
   ["이제 문제를 안 풀어요", "아쉬웠던 점이 있나요?", undefined, true],
   ["잠깐 지웠다가 다시 깔 거예요", "왜 다시 까시나요?", undefined, true],
   [OTHER, "어떤 이유였나요?", "다른 이유가 있어요", true],
@@ -205,6 +206,8 @@ function readHashRecord() {
 }
 
 // 설문·전송은 순수 인라인으로 두고, 6문제 이상일 때만 사용자가 설문을 고르는 동안 Three.js를 백그라운드로 미리 로드
+// 확장 버전(어느 버전에서 온 답인지). readHashRecord가 주소를 지우기 전에 읽음
+const VER = (/(?:^|&)ver=(\d+(?:\.\d+){1,3})(?:&|$)/.exec(location.hash.slice(1)) || [])[1] || "";
 const MEM = readHashRecord();
 let problemsPromise = null, threeBundlePromise = null;
 if (MEM && MEM.bits.length >= 6) {
@@ -225,7 +228,7 @@ for (const [value, question, label = value] of OPTIONS) {
   const input = row.querySelector("input");
   input.value = value;
   input.onchange = () => { $("q").textContent = question; $("more").hidden = false; $("send").disabled = false; };
-  if (value === OTHER) input.onclick = e => { if (e.detail) setTimeout(() => $("text").focus()); };
+  if (value === OTHER || value === NEED) input.onclick = e => { if (e.detail) setTimeout(() => $("text").focus()); };
   $("opts").append(row);
 }
 
@@ -970,9 +973,11 @@ function playStarlight(story) {
 $("ask").onsubmit = async e => {
   e.preventDefault();
   const reason = new FormData($("ask")).get("reason"), text = $("text").value.trim();
-  const body = new URLSearchParams({ [REASON]: reason });
+  const tag = VER ? ` [v${VER}]` : "";
+  const body = new URLSearchParams({ [REASON]: reason === NEED ? OTHER : reason });
   if (reason === OTHER) body.set(`${REASON}.other_option_response`, text || "적지 않음");
-  else if (text) body.set(TEXT, text);
+  else if (reason === NEED) body.set(`${REASON}.other_option_response`, "[필요 없었음] " + (text || "적지 않음"));
+  if (tag || (text && reason !== OTHER && reason !== NEED)) body.set(TEXT, (((reason !== OTHER && reason !== NEED && text) || "") + tag).trim());
   $("send").disabled = true; $("err").hidden = true;
   try {
     await fetch(FORM, { method: "POST", mode: "no-cors", body, keepalive: true }); // 구글이 결과를 안 알려 줘서 연결 실패만 잡힘
