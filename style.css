@@ -100,7 +100,7 @@ h2 { margin: 0; font-size: clamp(30px, 4.2vw, 44px); line-height: 1.3; letter-sp
 .step h3 { margin: 6px 0 10px; font-size: clamp(24px, 3vw, 30px); line-height: 1.35; letter-spacing: -.6px; }
 .step p { margin: 0; color: var(--sub); }
 .visual { display: grid; place-items: center; min-height: 320px; } /* 바깥 판(틀) 없이 카드만 바탕 위에 */
-.visual img[src*="readme"] { border-radius: 20px; } /* README 그림만 모서리가 각져 있어 확인 창 그림과 같은 둥글기로 */
+.visual img[src*="readme"], .visual img[src*="login"], .visual img[src*="settings"] { border-radius: 20px; } /* README 그림만 모서리가 각져 있어 확인 창 그림과 같은 둥글기로 */
 .visual img { filter: drop-shadow(0 14px 30px rgba(11,23,57,.16)); } /* 모서리가 투명한 카드 그림이라 그림자가 모양을 따라가게 */
 .visual.dark { background: var(--navy); }
 .visual .stack { display: grid; gap: 14px; justify-items: center; }
