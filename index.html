@@ -17,7 +17,7 @@
 <!-- 확장을 설치하면 ?installed=1 로 열림 -->
 <div class="welcome" id="welcome" role="status">
   <div class="wrap">
-    <div><b>설치가 끝났어요.</b> <span>이제 GitHub 토큰과 저장소만 넣으면 돼요.</span></div>
+    <div><b>설치가 끝났어요.</b> <span>이제 GitHub로 로그인하고 저장소만 고르면 돼요.</span></div>
     <a class="btn small" href="#setup">설정하러 가기</a>
   </div>
 </div>
@@ -93,17 +93,17 @@
   <section class="block gray" id="setup">
     <div class="wrap">
       <p class="eyebrow">처음 한 번만</p>
-      <h2>설치하고 두 가지만 넣으면 끝</h2>
-      <p class="lead">GitHub 토큰과 올릴 저장소만 넣어 두면, 다음부터는 풀기만 하면 돼요.</p>
+      <h2>설치하고 로그인하면 끝</h2>
+      <p class="lead">GitHub로 로그인하고 올릴 저장소를 한 번 골라 두면, 다음부터는 풀기만 하면 돼요. 토큰은 만들 필요 없어요.</p>
       <div class="setup">
         <div class="card reveal"><h3>확장 설치</h3><p>크롬 웹 스토어에서 추가해요.<br>스토어를 못 쓰면 zip으로도<br>설치할 수 있어요.</p><a class="more" href="download/install-guide.pdf" target="_blank" rel="noopener">zip 설치 가이드 ›</a></div>
-        <div class="card reveal"><h3>토큰 만들기</h3><p>올릴 저장소 하나만 고르고,<br>Contents 권한을<br>Read and write로 해요.</p><a class="more" href="https://github.com/settings/personal-access-tokens/new?name=K-BigData+Hub&amp;contents=write" target="_blank" rel="noopener">토큰 만들러 가기 ›</a></div>
-        <div class="card reveal"><h3>확장에 넣기</h3><p>도구 모음의 K-BigData Hub<br>아이콘을 눌러 토큰과<br>아이디/저장소를 넣고 저장해요.</p></div>
+        <div class="card reveal"><h3>GitHub로 로그인</h3><p>확장 아이콘을 눌러<br>'GitHub로 로그인'을 누르고,<br>나온 코드를 GitHub에 붙여 넣어<br>Authorize를 눌러요.</p></div>
+        <div class="card reveal"><h3>저장소 고르기</h3><p>풀이를 올릴 저장소를<br>골라 Install을 누르면<br>저절로 연결돼요.</p><a class="more" href="https://github.com/settings/personal-access-tokens/new?name=K-BigData+Hub&amp;contents=write" target="_blank" rel="noopener">토큰을 직접 넣고 싶다면 ›</a></div>
         <div class="card reveal"><h3>문제 풀기</h3><p>포털 문제 페이지를<br>새로고침하고 풀어요.<br>정답이 나오면 올릴지 물어봐요.</p><a class="more" href="https://portal.k-bigdata.kr/coding.html" target="_blank" rel="noopener">포털 열기 ›</a></div>
       </div>
       <div class="step reveal" style="margin-top:72px">
-        <div><h3>설정 창은 이렇게 생겼어요</h3><p>저장소 칸 옆 '열기'로 내 저장소에 바로 갈 수 있어요.<br>켜고 끄면 바로 저장돼요.</p></div>
-        <div class="visual"><img src="assets/shot-settings.png" alt="토큰과 저장소를 넣은 설정 창" width="300"></div>
+        <div><h3>설정 창은 이렇게 생겼어요</h3><p>연결이 잘 됐는지, 그동안 몇 문제를 풀었는지 바로 보여요.<br>'저장소 바꾸기'로 올릴 저장소를 바꿀 수 있어요.</p></div>
+        <div class="visual"><img src="assets/shot-settings.png" alt="GitHub에 로그인하고 저장소를 고른 설정 창" width="300"></div>
       </div>
     </div>
   </section>
@@ -133,7 +133,7 @@
       <p class="eyebrow">안심하고 쓰세요</p>
       <h2>내 정보는 내 브라우저에만</h2>
       <div class="trust">
-        <div class="card reveal"><h3>토큰은 내 브라우저에만</h3><p>GitHub 말고는 어디에도 보내지 않아요.<br>확장을 만든 사람도 볼 수 없어요.</p></div>
+        <div class="card reveal"><h3>로그인 정보는 내 브라우저에만</h3><p>GitHub 말고는 어디에도 보내지 않아요.<br>확장을 만든 사람도 볼 수 없고,<br>고른 저장소에만 쓸 수 있어요.</p></div>
         <div class="card reveal"><h3>내가 쓴 코드만</h3><p>정답 코드와 해설은 올리지 않아요.<br>문제 설명은 설정에서 끌 수 있어요.</p></div>
         <div class="card reveal"><h3>소스가 공개돼 있어요</h3><p>누구나 코드로 확인할 수 있어요.<br>MIT 라이선스 오픈소스예요.</p></div>
       </div>
@@ -146,11 +146,11 @@
       <h2>막혔을 때</h2>
       <div class="faqs">
         <details class="faq"><summary>정답이 나와도 아무 창이 안 떠요</summary><p>설치 전에 열어 둔 포털 탭은 확장이 붙어 있지 않아요. 포털 페이지를 새로고침해 주세요.</p></details>
-        <details class="faq"><summary>"설정이 필요해요"가 떠요</summary><p>토큰이나 저장소가 비어 있어요. 알림의 '설정 열기'를 누르거나 확장 아이콘을 눌러 둘 다 넣어 주세요.</p></details>
-        <details class="faq"><summary>GitHub 401 · 403 · 404 오류가 나요</summary><p>401: 토큰이 틀렸거나 만료됐어요.<br>403: 토큰의 Contents 권한을 Read and write로 바꿔 주세요.<br>404: 저장소 이름이 맞는지, 토큰을 만들 때 그 저장소를 골랐는지 확인해 주세요.</p></details>
+        <details class="faq"><summary>"설정이 필요해요"가 떠요</summary><p>아직 GitHub에 로그인하지 않았거나 저장소가 비어 있어요. 알림의 '설정 열기'를 누르거나 확장 아이콘을 눌러 로그인해 주세요.</p></details>
+        <details class="faq"><summary>GitHub 401 · 403 · 404 오류가 나요</summary><p>로그인했다면: 설정의 '저장소 바꾸기'에서 올릴 저장소가 골라져 있는지 확인해 주세요. 안 되면 '로그아웃' 뒤 다시 로그인해 주세요.<br>토큰을 직접 넣었다면 — 401: 토큰이 틀렸거나 만료됐어요. 403: 토큰의 Contents 권한을 Read and write로 바꿔 주세요. 404: 저장소 이름이 맞는지, 토큰을 만들 때 그 저장소를 골랐는지 확인해 주세요.</p></details>
         <details class="faq"><summary>예전에 푼 문제도 올릴 수 있나요?</summary><p>Java·C·Python·SQL은 다시 실행해서 정답이 나오면 올릴지 물어봐요. Ubuntu는 이미 맞힌 문제에 'GitHub에 올리기' 버튼이 생겨요.</p></details>
         <details class="faq"><summary>파일 이름을 Main001 말고 다르게 쓰고 싶어요</summary><p>확인 창에서 이름을 Java001처럼 고치고 '다음 문제도 Java002처럼'을 켠 채 올려 주세요. 다음 문제부터 그 이름으로 나와요. 다른 언어는 Python001처럼 언어 이름을 따라가요. 되돌리려면 Main002로 고쳐 적고 다시 켜면 돼요.</p></details>
-        <details class="faq"><summary>실습실 같은 공용 PC에서 써도 되나요?</summary><p>쓸 수 있어요. 다 쓴 뒤에는 설정에서 토큰과 저장소 칸을 둘 다 비우고 저장하거나, 확장을 삭제해 주세요.</p></details>
+        <details class="faq"><summary>실습실 같은 공용 PC에서 써도 되나요?</summary><p>쓸 수 있어요. 다 쓴 뒤에는 설정에서 '로그아웃'을 누르거나 확장을 삭제해 주세요. 토큰을 직접 넣었다면 토큰 칸을 비우고 저장해 주세요. 내 GitHub의 <a href="https://github.com/settings/apps/authorizations" target="_blank" rel="noopener">허락한 앱 목록</a>에서 K-BigData Hub를 지워도 돼요.</p></details>
       </div>
       <p class="ask">더 궁금한 점은 <a href="https://github.com/PSH04man/kbigdata-hub/issues" target="_blank" rel="noopener">GitHub 이슈로 물어보기 ›</a> <a href="mailto:bagseonghuyn0505@gmail.com">이메일로 보내기 ›</a><span>이슈는 누구나 볼 수 있어요. GitHub 토큰은 적지 마세요.</span></p>
     </div>
