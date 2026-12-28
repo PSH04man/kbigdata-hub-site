@@ -11,4 +11,3 @@
 | `index.html`, `style.css` | 페이지 |
 | `hero.js` | 첫 화면 3D (동작 줄이기 설정이면 멈춘 그림) |
 | `assets/` | 화면 캡처, 영상, 아이콘, 글꼴(Pretendard, OFL) |
-| `download/` | 확장 zip, zip 설치 가이드 PDF |
